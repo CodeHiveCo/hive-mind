@@ -115,9 +115,15 @@ export function Navbar() {
         <nav className="flex items-center gap-2 sm:gap-3 text-xs font-medium">
           <Link
             href="/search"
-            className="hidden sm:inline-flex rounded-full px-3 py-2 text-neutral-200 hover:bg-white/10 hover:text-white"
+            className="hidden sm:inline-flex rounded-lg px-3 py-2 text-neutral-200 hover:bg-white/10 hover:text-white"
           >
             Browse
+          </Link>
+          <Link
+            href="/reels"
+            className="hidden sm:inline-flex rounded-lg px-3 py-2 text-[#B17C27] font-semibold hover:bg-white/10 hover:text-white"
+          >
+            Reels
           </Link>
 
           {user && (
@@ -277,6 +283,13 @@ export function Navbar() {
               className="rounded-xl px-3 py-2.5 text-neutral-200 hover:bg-white/10"
             >
               Browse Marketplace
+            </Link>
+            <Link
+              href="/reels"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-xl px-3 py-2.5 font-semibold text-[#B17C27] hover:bg-white/10"
+            >
+              Reels &amp; Stories
             </Link>
             {user && (
               <Link

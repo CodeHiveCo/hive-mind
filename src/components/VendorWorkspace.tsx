@@ -27,6 +27,10 @@ import {
   TrendingUp,
   Users,
   BarChart3,
+  Film,
+  Heart,
+  Trash2,
+  Upload,
 } from "lucide-react";
 import {
   DEMO_ADDONS,
@@ -39,7 +43,23 @@ import { formatNaira } from "@/lib/format";
 import type { CmsBlock } from "@/lib/cms/blocks";
 import { HeroEntrance, RevealSection, StaggerGrid } from "@/components/MotionPrimitives";
 
-type Tab = "overview" | "products" | "orders" | "cms" | "marketing" | "settings" | "billing";
+type Tab = "overview" | "products" | "orders" | "reels" | "cms" | "marketing" | "settings" | "billing";
+
+interface VendorStoryItem {
+  id: string;
+  vendorId: string;
+  productId: string | null;
+  mediaType: "image" | "video";
+  mediaUrl: string;
+  caption: string;
+  durationSec: number;
+  viewsCount: number;
+  likesCount: number;
+  isActive: boolean;
+  createdAt: string;
+  productTitle?: string | null;
+  productPriceKobo?: number | null;
+}
 
 interface VendorOrderItem {
   id: string;
@@ -122,6 +142,13 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
   });
   const [metaPixelId, setMetaPixelId] = useState("");
   const [tiktokPixelId, setTiktokPixelId] = useState("");
+  const [stories, setStories] = useState<VendorStoryItem[]>([]);
+  const [storyMediaUrl, setStoryMediaUrl] = useState("");
+  const [storyMediaType, setStoryMediaType] = useState<"image" | "video">("image");
+  const [storyCaption, setStoryCaption] = useState("");
+  const [storyProductId, setStoryProductId] = useState("");
+  const [storyUploading, setStoryUploading] = useState(false);
+  const [storyPublishing, setStoryPublishing] = useState(false);
 
   useEffect(() => {
     fetch("/api/vendor/products")
@@ -171,6 +198,13 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data && typeof data.storeViews === "number") setAnalytics(data);
+      })
+      .catch(() => {});
+
+    fetch("/api/vendor/stories")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.stories)) setStories(data.stories);
       })
       .catch(() => {});
   }, []);
@@ -235,6 +269,76 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
       const data = await res.json();
       setNewImageUrl(data.url);
       flashNotice("Image uploaded.");
+    }
+  };
+
+  const handleStoryMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setStoryUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body: formData });
+      const data = await res.json();
+      if (!res.ok) {
+        flashNotice(data.error || "Upload failed.");
+        return;
+      }
+      setStoryMediaUrl(data.url);
+      setStoryMediaType(data.mediaType === "video" ? "video" : "image");
+      flashNotice(data.mediaType === "video" ? "Video uploaded." : "Photo uploaded.");
+    } finally {
+      setStoryUploading(false);
+    }
+  };
+
+  const handlePublishStory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!storyMediaUrl || !storyCaption.trim()) return;
+    setStoryPublishing(true);
+    try {
+      const res = await fetch("/api/vendor/stories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mediaType: storyMediaType,
+          mediaUrl: storyMediaUrl,
+          caption: storyCaption.trim(),
+          productId: storyProductId || null,
+          durationSec: storyMediaType === "video" ? 15 : 8,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        flashNotice(data.error || "Could not publish story.");
+        return;
+      }
+      const linked = products.find((p) => p.id === storyProductId);
+      setStories((prev) => [
+        {
+          ...data.story,
+          productTitle: linked?.title ?? null,
+          productPriceKobo: linked?.priceKobo ?? null,
+        },
+        ...prev,
+      ]);
+      setStoryMediaUrl("");
+      setStoryCaption("");
+      setStoryProductId("");
+      flashNotice("Story published to Reels feed.");
+    } finally {
+      setStoryPublishing(false);
+    }
+  };
+
+  const handleDeleteStory = async (storyId: string) => {
+    const res = await fetch(`/api/vendor/stories?id=${encodeURIComponent(storyId)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setStories((prev) => prev.filter((s) => s.id !== storyId));
+      flashNotice("Story deleted.");
     }
   };
 
@@ -443,6 +547,7 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
                 icon: Truck,
                 badge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
               },
+              { id: "reels", label: "Stories & Reels", icon: Film },
               { id: "cms", label: "CMS Builder", icon: Layers },
               { id: "marketing", label: "Marketing", icon: Megaphone },
               { id: "settings", label: "Settings", icon: Settings },
@@ -569,7 +674,7 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
 
         {/* Mobile Tabs */}
         <div className="flex gap-2 overflow-x-auto border-b border-neutral-200 bg-white px-4 py-2.5 lg:hidden">
-          {(["overview", "products", "orders", "cms", "marketing", "settings", "billing"] as Tab[]).map(
+          {(["overview", "products", "orders", "reels", "cms", "marketing", "settings", "billing"] as Tab[]).map(
             (t) => (
               <button
                 key={t}
@@ -1533,6 +1638,199 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
                     </div>
                   );
                 })}
+              </div>
+            </div>
+          )}
+          {tab === "reels" && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-bold text-[#090E1A]">Stories &amp; Product Reels</h2>
+                  <p className="text-xs text-neutral-500">
+                    Upload short product videos (MP4/WebM up to 30MB) or editorial photos (JPG/PNG/WebP up to 5MB) to appear in the live Reels feed.
+                  </p>
+                </div>
+                <Link
+                  href="/reels"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-[#090E1A] hover:bg-[#F4F4F5]"
+                >
+                  Open Live Reels
+                  <ExternalLink className="h-3.5 w-3.5 text-[#B17C27]" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                {/* Upload & Publish Form */}
+                <form
+                  onSubmit={handlePublishStory}
+                  className="lg:col-span-5 rounded-xl border border-neutral-200 bg-white p-5 space-y-4"
+                >
+                  <h3 className="text-sm font-bold text-[#090E1A]">Create New Story / Reel</h3>
+
+                  <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-neutral-200 bg-[#F4F4F5] p-6 text-center transition hover:border-[#B17C27]">
+                    <Upload className="h-6 w-6 text-[#B17C27]" />
+                    <span className="mt-2 text-xs font-semibold text-[#090E1A]">
+                      {storyUploading ? "Uploading media..." : "Click to upload Video or Photo"}
+                    </span>
+                    <span className="mt-1 text-[11px] text-neutral-500">
+                      MP4, WebM (max 30MB) or JPG, PNG, WebP (max 5MB)
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
+                      onChange={handleStoryMediaUpload}
+                      className="sr-only"
+                    />
+                  </label>
+
+                  {storyMediaUrl && (
+                    <div className="relative overflow-hidden rounded-lg border border-neutral-200 bg-[#090E1A]">
+                      {storyMediaType === "video" ? (
+                        <video
+                          src={storyMediaUrl}
+                          controls
+                          playsInline
+                          className="aspect-[9/16] max-h-72 w-full object-cover"
+                        />
+                      ) : (
+                        <div className="relative aspect-[9/16] max-h-72 w-full">
+                          <Image
+                            src={storyMediaUrl}
+                            alt="Story preview"
+                            fill
+                            className="object-cover"
+                          />
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setStoryMediaUrl("")}
+                        className="absolute right-2 top-2 rounded-lg bg-[#090E1A]/80 p-1.5 text-white hover:bg-[#090E1A]"
+                        aria-label="Clear media"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[#090E1A]">
+                      Caption
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={storyCaption}
+                      onChange={(e) => setStoryCaption(e.target.value)}
+                      maxLength={300}
+                      placeholder="Show off the details, sizing, or limited-stock drop..."
+                      className="mt-1.5 w-full rounded-lg border border-neutral-200 px-3 py-2 text-xs text-[#090E1A] focus:border-[#090E1A] focus:outline-none"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[#090E1A]">
+                      Tag a Product (optional)
+                    </label>
+                    <select
+                      value={storyProductId}
+                      onChange={(e) => setStoryProductId(e.target.value)}
+                      className="mt-1.5 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs text-[#090E1A] focus:border-[#090E1A] focus:outline-none"
+                    >
+                      <option value="">No linked product</option>
+                      {products.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.title} ({formatNaira(p.priceKobo)})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={!storyMediaUrl || !storyCaption.trim() || storyPublishing || storyUploading}
+                    className="w-full rounded-lg bg-[#090E1A] py-2.5 text-xs font-semibold text-white transition hover:bg-[#141c30] disabled:opacity-50"
+                  >
+                    {storyPublishing ? "Publishing..." : "Publish to Reels Feed"}
+                  </button>
+                </form>
+
+                {/* Published Stories List */}
+                <div className="lg:col-span-7 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-[#090E1A]">
+                      Your Published Stories ({stories.length})
+                    </h3>
+                  </div>
+
+                  {stories.length === 0 ? (
+                    <div className="rounded-xl border border-neutral-200 bg-[#F4F4F5] p-8 text-center">
+                      <Film className="mx-auto h-7 w-7 text-neutral-400" />
+                      <p className="mt-2 text-xs font-semibold text-[#090E1A]">
+                        No stories published yet
+                      </p>
+                      <p className="mt-1 text-xs text-neutral-500">
+                        Upload a quick product video or photo on the left to reach shoppers in the Reels feed.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      {stories.map((story) => (
+                        <div
+                          key={story.id}
+                          className="overflow-hidden rounded-xl border border-neutral-200 bg-white"
+                        >
+                          <div className="relative aspect-[9/14] bg-[#090E1A]">
+                            {story.mediaType === "video" ? (
+                              <video
+                                src={story.mediaUrl}
+                                muted
+                                playsInline
+                                controls
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <Image
+                                src={story.mediaUrl}
+                                alt={story.caption}
+                                fill
+                                className="object-cover"
+                              />
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteStory(story.id)}
+                              className="absolute right-2 top-2 rounded-lg bg-[#090E1A]/80 p-1.5 text-white hover:bg-red-600"
+                              aria-label="Delete story"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                          <div className="p-3.5 space-y-2">
+                            <p className="line-clamp-2 text-xs font-medium text-[#090E1A]">
+                              {story.caption}
+                            </p>
+                            {story.productTitle && (
+                              <p className="truncate text-[11px] font-semibold text-[#B17C27]">
+                                Linked: {story.productTitle}
+                              </p>
+                            )}
+                            <div className="flex items-center justify-between pt-1 text-[11px] text-neutral-500">
+                              <span className="inline-flex items-center gap-1">
+                                <Eye className="h-3.5 w-3.5" />
+                                {story.viewsCount} views
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                <Heart className="h-3.5 w-3.5 text-[#B17C27]" />
+                                {story.likesCount} likes
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           )}
