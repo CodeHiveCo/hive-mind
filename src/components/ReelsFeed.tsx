@@ -325,7 +325,7 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
         )
       );
       showToast("Sign in to like vendor stories.");
-      router.push("/auth/signin");
+      router.push("/login?next=/reels");
       return;
     }
 
