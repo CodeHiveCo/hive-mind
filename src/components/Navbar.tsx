@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, ShoppingCart, MapPin, LogOut, Bell } from "lucide-react";
+import { Search, ShoppingCart, MapPin, LogOut, Bell, Menu, X } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import type { SessionPayload } from "@/lib/auth/session";
 
@@ -21,6 +21,7 @@ export function Navbar() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const router = useRouter();
 
@@ -243,8 +244,79 @@ export function Navbar() {
               Sign In
             </Link>
           )}
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((o) => !o)}
+            aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+            className="inline-flex sm:hidden rounded-full border border-white/15 p-2 text-neutral-200 hover:bg-white/10"
+          >
+            {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
         </nav>
       </div>
+
+      {/* Mobile Navigation & Search Drawer */}
+      {mobileMenuOpen && (
+        <div className="border-t border-white/10 bg-[#090E1A] px-4 py-4 sm:hidden space-y-3">
+          <form onSubmit={handleSearch} className="relative w-full">
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search products, stores, categories..."
+              className="w-full rounded-full bg-white/10 py-2 pl-4 pr-10 text-sm text-white placeholder:text-neutral-300 focus:bg-white focus:text-[#090E1A] focus:outline-none"
+            />
+            <Search className="absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#B17C27]" />
+          </form>
+
+          <div className="flex flex-col gap-1 text-xs font-medium">
+            <Link
+              href="/search"
+              onClick={() => setMobileMenuOpen(false)}
+              className="rounded-xl px-3 py-2.5 text-neutral-200 hover:bg-white/10"
+            >
+              Browse Marketplace
+            </Link>
+            {user && (
+              <Link
+                href="/orders"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-2.5 text-neutral-200 hover:bg-white/10"
+              >
+                My Orders
+              </Link>
+            )}
+            {(!user || user.role === "vendor") && (
+              <Link
+                href="/vendor"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-2.5 text-neutral-200 hover:bg-white/10"
+              >
+                Vendor Portal
+              </Link>
+            )}
+            {user?.role === "admin" && (
+              <Link
+                href="/admin"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-2.5 text-neutral-200 hover:bg-white/10"
+              >
+                Admin Console
+              </Link>
+            )}
+            {(user?.role === "support" || user?.role === "admin") && (
+              <Link
+                href="/support"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-2.5 text-neutral-200 hover:bg-white/10"
+              >
+                Support Desk
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
     </header>
   );
 }

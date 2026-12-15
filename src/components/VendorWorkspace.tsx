@@ -37,6 +37,7 @@ import {
 } from "@/lib/demo-data";
 import { formatNaira } from "@/lib/format";
 import type { CmsBlock } from "@/lib/cms/blocks";
+import { HeroEntrance, RevealSection, StaggerGrid } from "@/components/MotionPrimitives";
 
 type Tab = "overview" | "products" | "orders" | "cms" | "marketing" | "settings" | "billing";
 
@@ -419,9 +420,9 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
   const pendingOrdersCount = orders.filter((o) => o.fulfillmentStatus === "pending").length;
 
   return (
-    <div className="flex min-h-screen bg-[#F7F6F3] text-[#090E1A]">
-      {/* Narciso-Inspired Warm Off-White Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-neutral-200/80 bg-[#FAF9F7] p-5 lg:flex">
+    <div className="flex min-h-screen bg-white text-[#090E1A]">
+      {/* Warm Stone Sidebar */}
+      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-neutral-200 bg-[#F7F6F3] p-6 lg:flex">
         <div>
           <Link href="/" className="block px-2">
             <span className="text-xl font-bold tracking-tight text-[#090E1A]">
@@ -454,9 +455,9 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
                   key={item.id}
                   type="button"
                   onClick={() => setTab(item.id as Tab)}
-                  className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-semibold transition ${
+                  className={`flex w-full items-center justify-between rounded-lg px-3.5 py-2.5 text-xs font-semibold transition ${
                     active
-                      ? "bg-[#090E1A] text-white shadow-sm"
+                      ? "bg-[#090E1A] text-white"
                       : "text-neutral-600 hover:bg-white hover:text-[#090E1A]"
                   }`}
                 >
@@ -465,7 +466,7 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
                     {item.label}
                   </span>
                   {item.badge !== undefined && (
-                    <span className="rounded-full bg-[#B17C27] px-2 py-0.5 text-[10px] font-bold text-white">
+                    <span className="text-[11px] font-bold text-[#B17C27]">
                       {item.badge}
                     </span>
                   )}
@@ -507,27 +508,27 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
 
       {/* Main Workspace */}
       <div className="flex-1 overflow-x-hidden">
-        {/* Narciso Top Header */}
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200/80 bg-white px-6 py-3.5">
+        {/* Top Header */}
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 bg-white px-6 py-4">
           <div className="relative w-full max-w-sm">
             <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search anything..."
-              className="w-full rounded-full bg-[#F7F6F3] py-2 pl-10 pr-4 text-xs text-[#090E1A] placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#090E1A]"
+              className="w-full rounded-lg border border-neutral-200 bg-[#F4F4F5] py-2 pl-10 pr-4 text-xs text-[#090E1A] placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#090E1A]"
             />
           </div>
 
           <div className="flex items-center gap-3">
             {savedNotice && (
-              <span className="rounded-full bg-[#B17C27] px-3 py-1 text-xs font-semibold text-white">
+              <span className="rounded-lg bg-[#B17C27] px-3 py-1.5 text-xs font-semibold text-white">
                 {savedNotice}
               </span>
             )}
             <Link
               href={`/store/${storeSlug}`}
-              className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#090E1A] hover:bg-[#F7F6F3]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#090E1A] hover:bg-[#F4F4F5]"
             >
               Preview Store
               <ExternalLink className="h-3.5 w-3.5 text-[#B17C27]" />
@@ -538,7 +539,7 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
                 setTab("products");
                 setShowNewModal(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#090E1A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#141c30]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#090E1A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#141c30]"
             >
               <Plus className="h-3.5 w-3.5 text-[#B17C27]" />
               New Product
@@ -546,7 +547,7 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
             <button
               type="button"
               onClick={() => setTab("orders")}
-              className="relative rounded-full border border-neutral-200 p-2 text-neutral-600 hover:bg-[#F7F6F3]"
+              className="relative rounded-lg border border-neutral-200 p-2 text-neutral-600 hover:bg-[#F4F4F5]"
               aria-label="Notifications"
             >
               <Bell className="h-4 w-4" />
@@ -555,7 +556,7 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
               )}
             </button>
             <div className="hidden sm:flex items-center gap-2 pl-1">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#090E1A] text-xs font-bold text-[#B17C27]">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#090E1A] text-xs font-bold text-[#B17C27]">
                 {storeName[0]}
               </div>
               <div className="leading-tight">
@@ -574,8 +575,8 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
                 key={t}
                 type="button"
                 onClick={() => setTab(t)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize ${
-                  tab === t ? "bg-[#090E1A] text-white" : "bg-[#F7F6F3] text-neutral-600"
+                className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold capitalize ${
+                  tab === t ? "bg-[#090E1A] text-white" : "bg-[#F4F4F5] text-neutral-600"
                 }`}
               >
                 {t}
@@ -584,40 +585,54 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
           )}
         </div>
 
-        <div className="p-6 space-y-6">
+        <div className="p-6 sm:p-8 space-y-8">
           {tab === "overview" && (
             <>
-              {/* Row 1: Narciso Dark Hero Welcome Banner */}
-              <div className="relative overflow-hidden rounded-2xl bg-[#090E1A] p-6 text-white sm:p-7">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <h1 className="text-xl font-bold sm:text-2xl">
+              {/* Row 1: Editorial Hero Welcome Banner */}
+              <HeroEntrance>
+                <div
+                  data-hero-item
+                  className="grid grid-cols-1 items-center gap-6 overflow-hidden rounded-2xl bg-[#090E1A] p-7 text-white lg:grid-cols-12"
+                >
+                  <div className="lg:col-span-8">
+                    <p className="text-xs font-semibold uppercase tracking-widest text-[#B17C27]">
+                      Vendor Studio
+                    </p>
+                    <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
                       Welcome back, {storeName}
                     </h1>
-                    <p className="mt-1 text-xs text-neutral-300">
-                      Here&apos;s what&apos;s happening with your store today.
+                    <p className="mt-2 max-w-lg text-xs leading-relaxed text-neutral-300 sm:text-sm">
+                      Here&apos;s what&apos;s happening with your storefront, inventory, and sales
+                      performance today.
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => setTab("products")}
-                      className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#B17C27]/60 bg-[#B17C27] px-4 py-2 text-xs font-semibold text-white hover:bg-[#996a1f]"
-                    >
-                      View Inventory →
-                    </button>
+                    <div className="mt-5 flex flex-wrap items-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => setTab("products")}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#B17C27] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#996a1f]"
+                      >
+                        View Inventory →
+                      </button>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B17C27]">
+                        <TrendingUp className="h-4 w-4" />
+                        +18.2% vs last week
+                      </span>
+                    </div>
                   </div>
-
-                  <div className="rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-right backdrop-blur">
-                    <p className="flex items-center justify-end gap-1 text-base font-bold text-[#B17C27]">
-                      <TrendingUp className="h-4 w-4" />
-                      +18.2%
-                    </p>
-                    <p className="text-[11px] text-neutral-300">vs last week</p>
+                  <div className="relative hidden h-40 overflow-hidden rounded-xl lg:block lg:col-span-4">
+                    <Image
+                      src="/images/hero-interior.jpg"
+                      alt="Vendor showcase"
+                      fill
+                      sizes="300px"
+                      className="object-cover"
+                    />
                   </div>
                 </div>
-              </div>
+              </HeroEntrance>
 
               {/* Row 2: 4 KPI Cards with Area Sparklines */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <StaggerGrid className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {[
                   {
                     id: "sales",
@@ -656,7 +671,7 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
                   return (
                     <div
                       key={kpi.id}
-                      className="flex items-end justify-between rounded-2xl border border-neutral-200/80 bg-white p-5"
+                      className="flex items-end justify-between rounded-2xl bg-[#F4F4F5] p-5"
                     >
                       <div>
                         <p className="flex items-center gap-1.5 text-xs font-medium text-neutral-500">
@@ -670,10 +685,10 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
                     </div>
                   );
                 })}
-              </div>
+              </StaggerGrid>
 
               {/* Row 3: Sales Overview + Top Products + Recent Orders */}
-              <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+              <RevealSection className="grid grid-cols-1 gap-6 xl:grid-cols-12">
                 {/* Sales Overview Area Chart */}
                 <div className="rounded-2xl border border-neutral-200/80 bg-white p-6 xl:col-span-5">
                   <div className="flex items-start justify-between">
@@ -819,7 +834,7 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
                     </div>
                   )}
                 </div>
-              </div>
+              </RevealSection>
 
               {/* Row 4: Promo Card + Store Traffic + Quick Actions */}
               <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">

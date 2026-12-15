@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { DEMO_ORDERS, DEMO_TICKETS, DEMO_VENDORS, type DemoTicket } from "@/lib/demo-data";
 import { formatNaira } from "@/lib/format";
+import { StaggerGrid } from "@/components/MotionPrimitives";
 
 interface SupportOrderContext {
   id: string;
@@ -153,39 +154,36 @@ export function SupportDesk() {
   ).length;
 
   return (
-    <div className="flex min-h-screen bg-[#FAF8F5] text-[#090E1A]">
-      {/* Sidebar — Preserves Admin Navigation when signed in as Admin */}
-      <aside className="hidden w-64 shrink-0 flex-col justify-between bg-[#090E1A] p-5 text-white lg:flex">
+    <div className="flex min-h-screen bg-white text-[#090E1A]">
+      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-neutral-200 bg-[#F7F6F3] p-6 lg:flex">
         <div>
           <Link href="/" className="block px-2">
-            <span className="text-lg font-bold tracking-tight text-white">
+            <span className="text-xl font-bold tracking-tight text-[#090E1A]">
               HiveMind<span className="text-[#B17C27]">.</span>
             </span>
-            <span className="block text-[11px] text-neutral-400">
+            <span className="block text-[11px] text-neutral-500">
               {userRole === "admin" ? "Admin Console" : "Support & Ops"}
             </span>
           </Link>
 
-          <nav className="mt-8 space-y-1 text-xs font-semibold">
+          <nav className="mt-8 space-y-1.5 text-xs font-semibold">
             {userRole === "admin" && (
               <Link
                 href="/admin"
-                className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-neutral-300 hover:bg-white/10 hover:text-white"
+                className="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-neutral-600 hover:bg-white hover:text-[#090E1A]"
               >
                 <LayoutDashboard className="h-4 w-4" />
                 Admin & Vendors
               </Link>
             )}
 
-            <div className="flex items-center justify-between rounded-xl bg-[#B17C27] px-3.5 py-2.5 text-white">
+            <div className="flex items-center justify-between rounded-lg bg-[#090E1A] px-3.5 py-2.5 text-white">
               <span className="flex items-center gap-3">
-                <Headphones className="h-4 w-4" />
+                <Headphones className="h-4 w-4 text-[#B17C27]" />
                 Support Desk
               </span>
               {escalatedCount > 0 && (
-                <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#090E1A]">
-                  {escalatedCount}
-                </span>
+                <span className="text-[11px] font-bold text-[#B17C27]">{escalatedCount}</span>
               )}
             </div>
           </nav>
@@ -193,15 +191,15 @@ export function SupportDesk() {
 
         <Link
           href="/"
-          className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-neutral-400 hover:text-white"
+          className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-neutral-500 hover:text-[#090E1A]"
         >
           <LogOut className="h-4 w-4" />
           Back to Marketplace
         </Link>
       </aside>
 
-      <div className="flex-1 p-6 sm:p-8 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex-1 p-6 sm:p-8 space-y-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-[#B17C27]">
               Support & Operations Desk
@@ -211,44 +209,41 @@ export function SupportDesk() {
           {userRole === "admin" && (
             <Link
               href="/admin"
-              className="rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-[#090E1A] lg:hidden"
+              className="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-[#090E1A] lg:hidden"
             >
               Admin Oversight
             </Link>
           )}
         </div>
 
-        {/* Support KPI Row */}
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <div className="rounded-2xl border border-neutral-200 bg-white p-4">
+        <StaggerGrid className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="rounded-2xl bg-[#F4F4F5] p-5">
             <p className="text-xs text-neutral-500">Open Cases</p>
-            <p className="mt-1.5 text-2xl font-bold text-[#090E1A]">{openCount}</p>
+            <p className="mt-2 text-2xl font-bold text-[#090E1A]">{openCount}</p>
           </div>
-          <div className="rounded-2xl border border-neutral-200 bg-white p-4">
+          <div className="rounded-2xl bg-[#F4F4F5] p-5">
             <p className="text-xs text-neutral-500">In Progress</p>
-            <p className="mt-1.5 text-2xl font-bold text-[#090E1A]">{inProgressCount}</p>
+            <p className="mt-2 text-2xl font-bold text-[#090E1A]">{inProgressCount}</p>
           </div>
-          <div className="rounded-2xl border border-neutral-200 bg-white p-4">
-            <p className="text-xs text-neutral-500">Escalated to Admin</p>
-            <p className="mt-1.5 text-2xl font-bold text-[#B17C27]">{escalatedCount}</p>
+          <div className="rounded-2xl bg-[#FDF8EE] border border-[#B17C27]/20 p-5">
+            <p className="text-xs text-[#B17C27] font-semibold">Escalated to Admin</p>
+            <p className="mt-2 text-2xl font-bold text-[#090E1A]">{escalatedCount}</p>
           </div>
-          <div className="rounded-2xl border border-neutral-200 bg-white p-4">
+          <div className="rounded-2xl bg-[#F4F4F5] p-5">
             <p className="text-xs text-neutral-500">Resolved</p>
-            <p className="mt-1.5 text-2xl font-bold text-[#090E1A]">{resolvedCount}</p>
+            <p className="mt-2 text-2xl font-bold text-[#090E1A]">{resolvedCount}</p>
           </div>
-        </div>
+        </StaggerGrid>
 
-        {/* 3-Pane Support Workspace */}
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-          {/* Left: Searchable & Filterable Queue */}
-          <div className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 xl:col-span-4">
+          <div className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-5 xl:col-span-4">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search user, order ID, subject..."
-                className="w-full rounded-full bg-[#F6F6F7] py-2 pl-9 pr-3 text-xs text-[#090E1A] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#090E1A]"
+                className="w-full rounded-lg bg-[#F4F4F5] py-2 pl-9 pr-3 text-xs text-[#090E1A] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#090E1A]"
               />
             </div>
 
@@ -258,10 +253,10 @@ export function SupportDesk() {
                   key={st}
                   type="button"
                   onClick={() => setStatusFilter(st)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold capitalize ${
+                  className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold capitalize ${
                     statusFilter === st
                       ? "bg-[#090E1A] text-white"
-                      : "bg-[#F6F6F7] text-neutral-600 hover:text-[#090E1A]"
+                      : "border border-neutral-200 bg-white text-neutral-600 hover:text-[#090E1A]"
                   }`}
                 >
                   {st.replace("_", " ")}
@@ -269,28 +264,23 @@ export function SupportDesk() {
               ))}
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {filtered.map((t) => (
                 <button
                   key={t.id}
                   type="button"
                   onClick={() => setSelectedId(t.id)}
-                  className={`w-full rounded-xl border p-3 text-left transition ${
+                  className={`w-full rounded-xl border p-3.5 text-left transition ${
                     selected?.id === t.id
-                      ? "border-[#090E1A] bg-[#F6F6F7]"
-                      : "border-neutral-200 hover:bg-[#F6F6F7]/50"
+                      ? "border-[#090E1A] bg-[#FAF8F5]"
+                      : "border-neutral-200 hover:bg-[#FAF8F5]/60"
                   }`}
                 >
                   <div className="flex items-center justify-between text-[11px]">
                     <span className="font-mono text-neutral-500">{t.id.slice(0, 8)}</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="rounded-full bg-[#B17C27]/15 px-2 py-0.5 text-[10px] font-semibold capitalize text-[#B17C27]">
-                        {t.priority}
-                      </span>
-                      <span className="rounded-full border border-neutral-200 bg-white px-2 py-0.5 text-[10px] font-semibold capitalize text-[#090E1A]">
-                        {t.status.replace("_", " ")}
-                      </span>
-                    </div>
+                    <span className="font-semibold capitalize text-[#B17C27]">
+                      {t.priority} • {t.status.replace("_", " ")}
+                    </span>
                   </div>
                   <p className="mt-1.5 text-xs font-semibold text-[#090E1A]">{t.subject}</p>
                   <p className="mt-0.5 text-[11px] text-neutral-500">
@@ -301,7 +291,6 @@ export function SupportDesk() {
             </div>
           </div>
 
-          {/* Center: Conversation & Resolution */}
           <div className="rounded-2xl border border-neutral-200 bg-white p-6 xl:col-span-5">
             {selected ? (
               <div className="space-y-5">
@@ -316,7 +305,7 @@ export function SupportDesk() {
                     <button
                       type="button"
                       onClick={() => updateTicketStatus("escalated")}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#B17C27] px-3 py-1.5 text-xs font-semibold text-[#B17C27]"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#B17C27] px-3 py-1.5 text-xs font-semibold text-[#B17C27]"
                     >
                       <AlertTriangle className="h-3.5 w-3.5" />
                       Escalate
@@ -324,7 +313,7 @@ export function SupportDesk() {
                     <button
                       type="button"
                       onClick={() => updateTicketStatus("resolved")}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#090E1A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#141c30]"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#090E1A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#141c30]"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5 text-[#B17C27]" />
                       Resolve
@@ -338,8 +327,8 @@ export function SupportDesk() {
                       key={m.id}
                       className={`rounded-xl border p-3.5 text-xs ${
                         m.isInternalNote
-                          ? "border-[#B17C27]/40 bg-[#B17C27]/5"
-                          : "border-neutral-200 bg-[#F6F6F7]"
+                          ? "border-[#B17C27]/40 bg-[#FDF8EE]"
+                          : "border-neutral-200 bg-[#F4F4F5]"
                       }`}
                     >
                       <div className="mb-1 font-semibold text-[#090E1A]">
@@ -361,7 +350,7 @@ export function SupportDesk() {
                         key={idx}
                         type="button"
                         onClick={() => setReply(txt)}
-                        className="rounded-full bg-[#F6F6F7] px-3 py-1 text-[11px] font-medium text-[#090E1A] hover:bg-neutral-200"
+                        className="rounded-lg border border-neutral-200 bg-[#F4F4F5] px-3 py-1 text-[11px] font-medium text-[#090E1A] hover:bg-neutral-200"
                       >
                         Template {idx + 1}
                       </button>
@@ -383,11 +372,11 @@ export function SupportDesk() {
                     value={reply}
                     onChange={(e) => setReply(e.target.value)}
                     placeholder="Add resolution update or internal note..."
-                    className="w-full rounded-xl bg-[#F6F6F7] p-3 text-sm text-[#090E1A] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#090E1A]"
+                    className="w-full rounded-xl bg-[#F4F4F5] p-3 text-sm text-[#090E1A] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#090E1A]"
                   />
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#090E1A] px-5 py-2 text-xs font-semibold text-white hover:bg-[#141c30]"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#090E1A] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#141c30]"
                   >
                     <Send className="h-3.5 w-3.5 text-[#B17C27]" />
                     Post Update
@@ -399,8 +388,7 @@ export function SupportDesk() {
             )}
           </div>
 
-          {/* Right: User, Order & Vendor Context Lookup */}
-          <div className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-5 xl:col-span-3">
+          <div className="space-y-4 rounded-2xl border border-neutral-200 bg-[#F4F4F5] p-5 xl:col-span-3">
             <h3 className="text-sm font-bold text-[#090E1A]">Context & Record Lookup</h3>
 
             <div className="relative">
@@ -409,12 +397,12 @@ export function SupportDesk() {
                 value={contextLookup}
                 onChange={(e) => setContextLookup(e.target.value)}
                 placeholder="Lookup order ref or vendor..."
-                className="w-full rounded-full bg-[#F6F6F7] py-1.5 pl-8 pr-3 text-xs text-[#090E1A] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#090E1A]"
+                className="w-full rounded-lg bg-white py-2 pl-8 pr-3 text-xs text-[#090E1A] focus:outline-none focus:ring-1 focus:ring-[#090E1A]"
               />
             </div>
 
             {selected && (
-              <div className="rounded-xl border border-neutral-200 bg-[#F6F6F7] p-3.5 text-xs space-y-1.5">
+              <div className="rounded-xl border border-neutral-200 bg-white p-3.5 text-xs space-y-1.5">
                 <div className="flex items-center gap-1.5 font-bold text-[#090E1A]">
                   <User className="h-3.5 w-3.5 text-[#B17C27]" />
                   Reporter Context
@@ -436,7 +424,7 @@ export function SupportDesk() {
                 {matchedOrders.slice(0, 4).map((o) => (
                   <div
                     key={o.id}
-                    className="flex items-center justify-between rounded-lg border border-neutral-200 px-3 py-2 text-[11px]"
+                    className="flex items-center justify-between rounded-lg border border-neutral-200 bg-white px-3 py-2 text-[11px]"
                   >
                     <span className="font-mono font-medium text-[#090E1A] truncate max-w-[110px]">
                       {o.paystackReference}
@@ -456,7 +444,7 @@ export function SupportDesk() {
                 {matchedVendors.slice(0, 4).map((v) => (
                   <div
                     key={v.id}
-                    className="flex items-center justify-between rounded-lg border border-neutral-200 px-3 py-2 text-[11px]"
+                    className="flex items-center justify-between rounded-lg border border-neutral-200 bg-white px-3 py-2 text-[11px]"
                   >
                     <span className="font-medium text-[#090E1A] truncate">{v.businessName}</span>
                     <span className="capitalize text-neutral-500">{v.status}</span>

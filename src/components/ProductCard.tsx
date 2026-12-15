@@ -39,33 +39,28 @@ export function ProductCard({ product }: { product: DemoProduct }) {
   };
 
   return (
-    <div className="flex flex-col rounded-2xl border border-neutral-200 bg-white p-3.5 transition hover:border-neutral-300">
+    <div className="group flex flex-col">
       <Link
         href={`/products/${product.slug}`}
-        className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#F6F6F7]"
+        className="relative aspect-[4/3] overflow-hidden rounded-xl bg-[#F4F4F5]"
       >
         <Image
           src={imageSrc}
           alt={product.title}
           fill
-          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-          className="object-cover transition duration-300 hover:scale-[1.03]"
+          sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+          className="object-cover transition duration-300 group-hover:scale-[1.03]"
         />
       </Link>
 
-      <div className="mt-3.5 flex flex-1 flex-col">
-        <div className="flex items-start justify-between gap-2">
-          <Link
-            href={`/products/${product.slug}`}
-            className="line-clamp-1 text-sm font-semibold text-[#090E1A] hover:text-[#B17C27]"
-          >
-            {product.title}
-          </Link>
-          <span className="shrink-0 text-sm font-bold text-[#090E1A]">
-            {formatNaira(product.priceKobo)}
-          </span>
-        </div>
-
+      <div className="mt-3 flex flex-1 flex-col">
+        <p className="text-sm font-bold text-[#090E1A]">{formatNaira(product.priceKobo)}</p>
+        <Link
+          href={`/products/${product.slug}`}
+          className="mt-0.5 line-clamp-1 text-sm font-medium text-[#090E1A] hover:text-[#B17C27]"
+        >
+          {product.title}
+        </Link>
         <Link
           href={`/store/${product.storeSlug}`}
           className="mt-0.5 text-xs text-neutral-500 hover:text-[#090E1A]"
@@ -73,20 +68,20 @@ export function ProductCard({ product }: { product: DemoProduct }) {
           {product.storeName}
         </Link>
 
-        <div className="mt-4 flex flex-col gap-2">
+        <div className="mt-3 flex gap-2">
           <button
             type="button"
             disabled={product.stockQty <= 0}
             onClick={handleBuyNow}
-            className="w-full rounded-full bg-[#090E1A] py-2 text-xs font-semibold text-white transition hover:bg-[#141c30] disabled:bg-neutral-300"
+            className="flex-1 rounded-lg bg-[#090E1A] py-2 text-xs font-semibold text-white transition hover:bg-[#141c30] disabled:bg-neutral-300"
           >
-            {product.stockQty > 0 ? "Buy Now" : "Out of Stock"}
+            {product.stockQty > 0 ? "Buy Now" : "Sold Out"}
           </button>
           <button
             type="button"
             disabled={product.stockQty <= 0}
             onClick={handleAdd}
-            className="w-full rounded-full border border-neutral-200 bg-white py-2 text-xs font-semibold text-[#090E1A] transition hover:bg-[#F6F6F7] disabled:opacity-40"
+            className="flex-1 rounded-lg border border-neutral-200 bg-white py-2 text-xs font-semibold text-[#090E1A] transition hover:bg-[#F4F4F5] disabled:opacity-40"
           >
             Add to Cart
           </button>

@@ -1,13 +1,15 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Clock, Tag } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import {
   getCategories,
   getMarketplaceProducts,
   getPublishedStores,
 } from "@/lib/data/marketplace";
+import { PopularProductsSection } from "@/components/PopularProductsSection";
 import { ProductCard } from "@/components/ProductCard";
+import { HeroEntrance, RevealSection, StaggerGrid } from "@/components/MotionPrimitives";
 import { formatNaira } from "@/lib/format";
 
 async function HomeContent() {
@@ -17,56 +19,73 @@ async function HomeContent() {
     getPublishedStores(),
   ]);
 
-  const dealProduct = products[0];
-  const sideDeals = products.slice(1, 3);
-  const sponsoredCampaigns = [
+  const spotlightProduct = products[0];
+  const collectionProducts = products.slice(1, 3);
+
+  const categoryCards = [
     {
-      title: "Lagos Indigo & Linen Drop",
-      subtitle: "Hand-dyed Adire two-pieces tailored for everyday comfort.",
-      storeName: "Zuri Lagos Atelier",
-      href: "/store/zuri-lagos",
-      cta: "Shop Collection",
+      name: "Fashion & Apparel",
+      slug: "fashion-apparel",
       image: "/images/products/adire-set.jpg",
+      span: "md:col-span-2",
     },
     {
-      title: "Reliable Backup Power",
-      subtitle: "65W fast-charge power banks & smart surge protection.",
-      storeName: "Abuja Tech Hub",
-      href: "/store/abuja-tech-hub",
-      cta: "Browse Tech",
-      image: "/images/products/powerbank.jpg",
+      name: "Electronics & Gadgets",
+      slug: "electronics-gadgets",
+      image: "/images/products/headphones.jpg",
+      span: "",
     },
     {
-      title: "Pure Nigerian Shea Care",
-      subtitle: "Unrefined whipped body butter with hibiscus & almond oil.",
-      storeName: "Zuri Lagos Atelier",
-      href: "/search?category=beauty-skincare",
-      cta: "Explore Skincare",
+      name: "Beauty & Skincare",
+      slug: "beauty-skincare",
       image: "/images/products/body-butter.jpg",
+      span: "",
+    },
+    {
+      name: "Home & Living",
+      slug: "home-living",
+      image: "/images/products/pendant-lamp.jpg",
+      span: "",
+    },
+    {
+      name: "Power & Accessories",
+      slug: "electronics-gadgets",
+      image: "/images/products/powerbank.jpg",
+      span: "md:col-span-2",
     },
   ];
 
   return (
-    <div className="bg-[#FAF8F5]">
-      <div className="mx-auto max-w-7xl space-y-12 px-4 py-8 sm:px-6">
-        {/* Dual Editorial Banners */}
-        <section className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          <div className="flex flex-col justify-between rounded-2xl bg-[#090E1A] p-7 text-white sm:p-9">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#B17C27]">
-                HiveMind Marketplace
-              </p>
-              <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-                CURATED AFRICAN BRANDS, DELIVERED NATIONWIDE
-              </h1>
-              <p className="mt-2 max-w-md text-xs text-neutral-300 sm:text-sm">
-                Discover verified vendors with Paystack protection and live order tracking.
-              </p>
-            </div>
-            <div className="mt-6">
+    <div className="bg-white">
+      <div className="mx-auto max-w-7xl space-y-20 px-4 py-10 sm:px-6 lg:py-12">
+        {/* 1. Asymmetric Editorial Hero (ESTORE Concept) */}
+        <HeroEntrance className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* Left: Wide Architectural Lifestyle Photo */}
+          <div
+            data-hero-item
+            className="relative min-h-[380px] overflow-hidden rounded-2xl bg-[#090E1A] lg:col-span-8 lg:min-h-[460px]"
+          >
+            <Image
+              src="/images/hero-interior.jpg"
+              alt="Curated African-inspired modern living space"
+              fill
+              sizes="(min-width: 1024px) 66vw, 100vw"
+              className="object-cover"
+              priority
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#090E1A]/75 via-[#090E1A]/15 to-transparent" />
+            <div className="absolute bottom-6 left-6 right-6 flex flex-wrap items-end justify-between gap-4 sm:bottom-8 sm:left-8 sm:right-8">
+              <div className="max-w-lg text-white">
+                <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+                  Elevate your space and wardrobe with verified African brands
+                </h1>
+                <p className="mt-2 text-xs text-neutral-200 sm:text-sm">
+                  Direct from independent Nigerian studios with Paystack protection.
+                </p>
+              </div>
               <Link
                 href="/search"
-                className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#090E1A] hover:bg-neutral-100"
+                className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-xs font-semibold text-[#090E1A] transition hover:bg-neutral-100"
               >
                 Explore Catalog
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -74,251 +93,189 @@ async function HomeContent() {
             </div>
           </div>
 
-          <div className="flex flex-col justify-between rounded-2xl bg-[#B17C27] p-7 text-white sm:p-9">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-white/80">
-                For Growing Sellers
-              </p>
-              <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-                LAUNCH YOUR CMS STOREFRONT IN MINUTES
-              </h2>
-              <p className="mt-2 max-w-md text-xs text-white/90 sm:text-sm">
-                Manage inventory, customize store pages, and run social ads from one workspace.
-              </p>
+          {/* Right: Clean Studio Spotlight Card */}
+          <div
+            data-hero-item
+            className="flex flex-col justify-between rounded-2xl bg-[#F4F4F5] p-6 lg:col-span-4"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5">
+                <span className="h-3.5 w-3.5 rounded-full bg-[#090E1A]" />
+                <span className="h-3.5 w-3.5 rounded-full bg-[#B17C27]" />
+                <span className="h-3.5 w-3.5 rounded-full bg-neutral-300" />
+              </div>
+              <span className="text-xs font-medium text-neutral-500">Featured</span>
             </div>
-            <div className="mt-6">
+
+            <Link
+              href={spotlightProduct ? `/products/${spotlightProduct.slug}` : "/search"}
+              className="relative my-6 aspect-[4/3] w-full overflow-hidden rounded-xl bg-white"
+            >
+              <Image
+                src={spotlightProduct?.images[0] || "/images/products/pendant-lamp.jpg"}
+                alt={spotlightProduct?.title || "Featured product"}
+                fill
+                sizes="(min-width: 1024px) 30vw, 100vw"
+                className="object-cover transition duration-300 hover:scale-[1.03]"
+              />
+            </Link>
+
+            <div className="flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-[#090E1A]">
+                  {spotlightProduct?.title ?? "Ceramic Pendant Lamp"}
+                </p>
+                <p className="text-xs text-neutral-500">
+                  {spotlightProduct?.storeName ?? "HiveMind Studio"}
+                </p>
+              </div>
+              <Link
+                href={spotlightProduct ? `/products/${spotlightProduct.slug}` : "/search"}
+                className="shrink-0 rounded-lg bg-[#090E1A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#141c30]"
+              >
+                {spotlightProduct ? formatNaira(spotlightProduct.priceKobo) : "Shop"}
+              </Link>
+            </div>
+          </div>
+        </HeroEntrance>
+
+        {/* 2. Popular Products with Interactive Category Tabs */}
+        <RevealSection>
+          <PopularProductsSection products={products} categories={categories} />
+        </RevealSection>
+
+        {/* 3. Popular Categories Bento Grid with Real Photos */}
+        <RevealSection className="space-y-8">
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-bold tracking-tight text-[#090E1A]">
+              Popular categories
+            </h2>
+            <Link
+              href="/search"
+              className="text-xs font-semibold text-[#090E1A] hover:text-[#B17C27]"
+            >
+              All categories →
+            </Link>
+          </div>
+
+          <StaggerGrid className="grid grid-cols-1 gap-4 md:grid-cols-4">
+            {categoryCards.map((cat) => {
+              const count = products.filter((p) => p.categoryName === cat.name).length;
+              return (
+                <Link
+                  key={cat.name}
+                  href={`/search?category=${cat.slug}`}
+                  className={`group flex items-center justify-between gap-4 overflow-hidden rounded-2xl bg-[#F4F4F5] p-6 transition hover:bg-[#ECECEF] ${cat.span}`}
+                >
+                  <div className="self-start">
+                    <h3 className="text-base font-semibold text-[#090E1A]">{cat.name}</h3>
+                    <p className="mt-1 text-xs text-neutral-500">
+                      {count > 0 ? `${count} items` : "Explore"}
+                    </p>
+                  </div>
+                  <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-xl bg-white sm:h-32 sm:w-32">
+                    <Image
+                      src={cat.image}
+                      alt={cat.name}
+                      fill
+                      sizes="128px"
+                      className="object-cover transition duration-300 group-hover:scale-105"
+                    />
+                  </div>
+                </Link>
+              );
+            })}
+          </StaggerGrid>
+        </RevealSection>
+
+        {/* 4. Editorial Lookbook & Curated Collection Split */}
+        <RevealSection className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="relative min-h-[360px] overflow-hidden rounded-2xl bg-[#090E1A] lg:col-span-5">
+            <Image
+              src="/images/login-editorial.jpg"
+              alt="Curated editorial collection"
+              fill
+              sizes="(min-width: 1024px) 40vw, 100vw"
+              className="object-cover"
+            />
+          </div>
+
+          <div className="flex flex-col justify-between gap-8 lg:col-span-7">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+              {collectionProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-end justify-between gap-4 border-t border-neutral-200 pt-6">
+              <div className="max-w-md">
+                <h2 className="text-xl font-bold text-[#090E1A]">2026 Studio Collection</h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-neutral-600 sm:text-sm">
+                  Thoughtfully crafted garments, audio gear, and everyday essentials from
+                  independent Nigerian storefronts.
+                </p>
+              </div>
               <Link
                 href="/vendor"
-                className="inline-flex items-center gap-2 rounded-full bg-[#090E1A] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#141c30]"
+                className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-5 py-2.5 text-xs font-semibold text-[#090E1A] hover:bg-[#F4F4F5]"
               >
-                Open Vendor Portal
+                Sell on HiveMind
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>
-        </section>
+        </RevealSection>
 
-        {/* Shop by Niche & Categories */}
-        <section>
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-[#090E1A]">Shop by Niche & Category</h2>
-              <p className="text-xs text-neutral-500">
-                Explore curated categories from verified Nigerian sellers
-              </p>
-            </div>
-            <Link href="/search" className="text-xs font-semibold text-[#B17C27] hover:underline">
-              See All
+        {/* 5. Featured Storefronts (Clean, Zero Pills/Badges) */}
+        <RevealSection className="space-y-6 border-t border-neutral-200 pt-12">
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-bold tracking-tight text-[#090E1A]">
+              Featured storefronts
+            </h2>
+            <Link
+              href="/search"
+              className="text-xs font-semibold text-[#090E1A] hover:text-[#B17C27]"
+            >
+              Browse all →
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {categories.map((cat) => {
-              const count = products.filter((p) => p.categoryName === cat.name).length;
-              return (
-                <Link
-                  key={cat.id}
-                  href={`/search?category=${cat.slug}`}
-                  className="flex flex-col justify-between rounded-2xl border border-[#B17C27]/25 bg-white p-4 transition hover:border-[#090E1A] hover:bg-[#FDF9F2]"
-                >
-                  <span className="text-sm font-bold text-[#090E1A]">{cat.name}</span>
-                  <span className="mt-3 inline-flex items-center justify-between text-xs text-neutral-500">
-                    <span>{count} {count === 1 ? "item" : "items"}</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-[#B17C27]" />
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
 
-        {/* Deal of the Day */}
-        {dealProduct && (
-          <section className="rounded-3xl bg-[#090E1A] p-6 text-white sm:p-8">
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4">
-              <div className="flex items-center gap-2.5">
-                <Tag className="h-5 w-5 text-[#B17C27]" />
-                <div>
-                  <h2 className="text-lg font-bold text-white">Deal of the Day</h2>
-                  <p className="text-xs text-neutral-300">
-                    Limited-time pricing from featured HiveMind stores
-                  </p>
-                </div>
-              </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#B17C27] px-3.5 py-1.5 text-xs font-semibold text-white">
-                <Clock className="h-3.5 w-3.5" />
-                Ends at Midnight
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-              <Link
-                href={`/products/${dealProduct.slug}`}
-                className="flex flex-col justify-between gap-5 rounded-2xl bg-white p-5 text-[#090E1A] sm:flex-row lg:col-span-2"
-              >
-                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-white sm:w-64 shrink-0">
-                  <Image
-                    src={dealProduct.images[0] || "/images/products/adire-set.jpg"}
-                    alt={dealProduct.title}
-                    fill
-                    sizes="(min-width: 640px) 256px, 100vw"
-                    className="object-cover"
-                  />
-                </div>
-                <div className="flex flex-col justify-between">
-                  <div>
-                    <span className="text-[11px] font-semibold uppercase tracking-wide text-[#B17C27]">
-                      {dealProduct.storeName}
-                    </span>
-                    <h3 className="mt-1 text-xl font-bold text-[#090E1A]">{dealProduct.title}</h3>
-                    <p className="mt-2 text-xs leading-relaxed text-neutral-600">
-                      {dealProduct.description}
-                    </p>
-                  </div>
-                  <div className="mt-4 flex items-center justify-between">
-                    <div>
-                      <span className="text-2xl font-bold text-[#090E1A]">
-                        {formatNaira(dealProduct.priceKobo)}
-                      </span>
-                      <span className="ml-2 text-xs text-neutral-400 line-through">
-                        {formatNaira(Math.round(dealProduct.priceKobo * 1.15))}
-                      </span>
-                    </div>
-                    <span className="rounded-full bg-[#090E1A] px-4 py-2 text-xs font-semibold text-white">
-                      View Deal
-                    </span>
-                  </div>
-                </div>
-              </Link>
-
-              <div className="flex flex-col justify-between gap-3">
-                {sideDeals.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={`/products/${item.slug}`}
-                    className="flex items-center gap-4 rounded-2xl border border-neutral-200 bg-white p-3.5 transition hover:border-[#090E1A]"
-                  >
-                    <div className="relative h-20 w-24 shrink-0 overflow-hidden rounded-xl bg-[#F6F6F7]">
-                      <Image
-                        src={item.images[0] || "/images/products/adire-set.jpg"}
-                        alt={item.title}
-                        fill
-                        sizes="96px"
-                        className="object-cover"
-                      />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-medium text-[#B17C27]">{item.storeName}</p>
-                      <p className="truncate text-sm font-semibold text-[#090E1A]">{item.title}</p>
-                      <p className="mt-1 text-sm font-bold text-[#090E1A]">
-                        {formatNaira(item.priceKobo)}
-                      </p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* Sponsored Vendor Ads Section */}
-        <section className="rounded-3xl border border-[#B17C27]/25 bg-[#FDF8EE] p-6 sm:p-8">
-          <div className="mb-5 flex items-center justify-between">
-            <div>
-              <h2 className="text-lg font-bold text-[#090E1A]">Featured Store Campaigns</h2>
-              <p className="text-xs text-neutral-600">
-                Promoted collections from HiveMind Growth vendors
-              </p>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            {sponsoredCampaigns.map((ad) => (
-              <Link
-                key={ad.title}
-                href={ad.href}
-                className="group flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white transition hover:border-[#090E1A]"
-              >
-                <div className="relative aspect-[16/9] bg-[#F6F6F7]">
-                  <Image
-                    src={ad.image}
-                    alt={ad.title}
-                    fill
-                    sizes="(min-width: 768px) 33vw, 100vw"
-                    className="object-cover transition duration-300 group-hover:scale-[1.03]"
-                  />
-                  <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#090E1A]">
-                    Sponsored
-                  </span>
-                </div>
-                <div className="flex flex-1 flex-col justify-between p-4">
-                  <div>
-                    <p className="text-[11px] font-semibold text-[#B17C27]">{ad.storeName}</p>
-                    <h3 className="mt-1 text-sm font-bold text-[#090E1A]">{ad.title}</h3>
-                    <p className="mt-1 text-xs text-neutral-500">{ad.subtitle}</p>
-                  </div>
-                  <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#090E1A] group-hover:text-[#B17C27]">
-                    {ad.cta}
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        {/* Bestseller Products */}
-        <section>
-          <div className="mb-5 flex items-center justify-between">
-            <h2 className="text-lg font-bold text-[#090E1A]">Bestseller Products</h2>
-            <Link href="/search" className="text-xs font-semibold text-[#B17C27] hover:underline">
-              See All
-            </Link>
-          </div>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        </section>
-
-        {/* Verified CMS Stores (with Storefront Logo) */}
-        <section>
-          <h2 className="mb-4 text-lg font-bold text-[#090E1A]">Verified CMS Storefronts</h2>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             {stores.map((store) => (
               <Link
                 key={store.id}
                 href={`/store/${store.slug}`}
-                className="flex items-center justify-between gap-4 rounded-2xl border border-neutral-200 bg-white p-5 transition hover:border-[#090E1A]"
+                className="flex items-center justify-between gap-4 rounded-2xl border border-neutral-200 bg-white p-6 transition hover:border-[#090E1A]"
               >
-                <div className="flex items-center gap-3.5">
+                <div className="flex items-center gap-4">
                   {store.logoUrl ? (
-                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-neutral-200 bg-[#F6F6F7]">
+                    <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-neutral-200 bg-[#F4F4F5]">
                       <Image
                         src={store.logoUrl}
                         alt={`${store.name} logo`}
                         fill
-                        sizes="48px"
+                        sizes="56px"
                         className="object-cover"
                       />
                     </div>
                   ) : (
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#090E1A] text-base font-bold text-[#B17C27]">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#090E1A] text-lg font-bold text-[#B17C27]">
                       {store.name[0]}
                     </div>
                   )}
                   <div>
-                    <h3 className="text-base font-bold text-[#090E1A]">{store.name}</h3>
-                    <p className="mt-0.5 text-xs text-neutral-500">{store.tagline}</p>
+                    <h3 className="text-base font-semibold text-[#090E1A]">{store.name}</h3>
+                    <p className="mt-1 text-xs text-neutral-500">{store.tagline}</p>
                   </div>
                 </div>
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#F6F6F7] px-4 py-2 text-xs font-semibold text-[#090E1A]">
-                  Visit Store
-                  <ArrowRight className="h-3.5 w-3.5" />
+                <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[#090E1A]">
+                  Visit store
+                  <ArrowRight className="h-3.5 w-3.5 text-[#B17C27]" />
                 </span>
               </Link>
             ))}
           </div>
-        </section>
+        </RevealSection>
       </div>
     </div>
   );
@@ -326,7 +283,13 @@ async function HomeContent() {
 
 export default function HomePage() {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-7xl px-4 py-12 text-sm text-neutral-500">Loading marketplace...</div>}>
+    <Suspense
+      fallback={
+        <div className="mx-auto max-w-7xl px-4 py-12 text-sm text-neutral-500">
+          Loading marketplace...
+        </div>
+      }
+    >
       <HomeContent />
     </Suspense>
   );
