@@ -12,8 +12,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
 
+  const isReels = pathname === "/reels" || pathname.startsWith("/reels/");
+
   if (isPortalOrAuth) {
     return <main className="min-h-screen flex-1">{children}</main>;
+  }
+
+  if (isReels) {
+    return (
+      <div className="flex h-dvh flex-col overflow-hidden bg-[#090E1A]">
+        <Navbar />
+        <main className="flex-1 overflow-hidden">{children}</main>
+      </div>
+    );
   }
 
   return (

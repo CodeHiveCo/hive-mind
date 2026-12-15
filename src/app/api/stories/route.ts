@@ -92,9 +92,45 @@ function buildDemoStories(): StoryFeedItem[] {
   return items.sort((a, b) => b.score - a.score);
 }
 
+function buildPaginatedResponse(
+  allStories: StoryFeedItem[],
+  offset: number,
+  limit: number
+) {
+  const vendorMap = new Map<
+    string,
+    { vendorId: string; storeName: string; storeSlug: string; thumbnailUrl: string; mediaType: "image" | "video" }
+  >();
+  for (const s of allStories) {
+    if (!vendorMap.has(s.vendorId)) {
+      vendorMap.set(s.vendorId, {
+        vendorId: s.vendorId,
+        storeName: s.storeName,
+        storeSlug: s.storeSlug,
+        thumbnailUrl: s.storeLogoUrl || s.mediaUrl,
+        mediaType: s.mediaType,
+      });
+    }
+  }
+
+  const stories = allStories.slice(offset, offset + limit);
+  const nextOffset = offset + stories.length;
+  const hasMore = nextOffset < allStories.length;
+
+  return {
+    stories,
+    hasMore,
+    nextOffset,
+    total: allStories.length,
+    vendors: Array.from(vendorMap.values()),
+  };
+}
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const storeSlugFilter = searchParams.get("storeSlug");
+  const offset = Math.max(0, Number(searchParams.get("offset") || 0) || 0);
+  const limit = Math.min(20, Math.max(1, Number(searchParams.get("limit") || 5) || 5));
   const session = await getSession();
 
   if (isDatabaseConfigured()) {
@@ -183,7 +219,7 @@ export async function GET(request: Request) {
         }));
 
         feed.sort((a, b) => b.score - a.score);
-        return NextResponse.json({ stories: feed });
+        return NextResponse.json(buildPaginatedResponse(feed, offset, limit));
       }
     } catch (error) {
       console.error("[stories GET]", error);
@@ -194,5 +230,5 @@ export async function GET(request: Request) {
   if (storeSlugFilter) {
     demo = demo.filter((s) => s.storeSlug === storeSlugFilter);
   }
-  return NextResponse.json({ stories: demo });
+  return NextResponse.json(buildPaginatedResponse(demo, offset, limit));
 }

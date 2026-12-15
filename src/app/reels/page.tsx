@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { Navbar } from "@/components/Navbar";
 import { ReelsFeed } from "@/components/ReelsFeed";
 
 export const metadata = {
@@ -22,11 +21,10 @@ export default function ReelsPage({
   searchParams: Promise<{ storeSlug?: string }>;
 }) {
   return (
-    <div className="min-h-screen bg-[#090E1A]">
-      <Navbar />
+    <div className="h-full bg-[#090E1A]">
       <Suspense
         fallback={
-          <div className="flex h-[calc(100vh-4rem)] items-center justify-center bg-[#090E1A] text-xs font-semibold text-neutral-300">
+          <div className="flex h-full items-center justify-center bg-[#090E1A] text-xs font-semibold text-neutral-300">
             Loading Reels...
           </div>
         }
