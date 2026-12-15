@@ -15,6 +15,7 @@ import {
   Bell,
   HelpCircle,
   ArrowRight,
+  Film,
 } from "lucide-react";
 import {
   DEMO_ORDERS,
@@ -34,7 +35,22 @@ interface AdminVendorRow extends DemoVendor {
   planCode?: string;
 }
 
-type AdminTab = "overview" | "vendors";
+type AdminTab = "overview" | "vendors" | "reels";
+
+interface ReelReportRow {
+  id: string;
+  storyId: string;
+  reason: string;
+  details: string | null;
+  status: string;
+  createdAt: string;
+  reporterName: string;
+  storyCaption: string;
+  storyMediaUrl: string;
+  storyMediaType: string;
+  storyStatus: string;
+  vendorName: string;
+}
 
 export function AdminConsole() {
   const [tab, setTab] = useState<AdminTab>("overview");
@@ -50,8 +66,16 @@ export function AdminConsole() {
     DEMO_ORDERS.reduce((sum, o) => sum + o.items.reduce((s, i) => s + i.commissionKobo, 0), 0)
   );
   const [escalatedCount, setEscalatedCount] = useState(0);
+  const [reelReports, setReelReports] = useState<ReelReportRow[]>([]);
 
   useEffect(() => {
+    fetch("/api/admin/reels")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.reports)) setReelReports(data.reports);
+      })
+      .catch(() => {});
+
     fetch("/api/admin/overview")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -191,6 +215,26 @@ export function AdminConsole() {
               {pendingVendorsCount > 0 && (
                 <span className="text-[11px] font-bold text-[#B17C27]">
                   {pendingVendorsCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setTab("reels")}
+              className={`flex w-full items-center justify-between rounded-lg px-3.5 py-2.5 transition ${
+                tab === "reels"
+                  ? "bg-[#090E1A] text-white"
+                  : "text-neutral-600 hover:bg-white hover:text-[#090E1A]"
+              }`}
+            >
+              <span className="flex items-center gap-3">
+                <Film className={`h-4 w-4 ${tab === "reels" ? "text-[#B17C27]" : ""}`} />
+                Reels Moderation
+              </span>
+              {reelReports.filter((r) => r.status === "open").length > 0 && (
+                <span className="text-[11px] font-bold text-[#B17C27]">
+                  {reelReports.filter((r) => r.status === "open").length}
                 </span>
               )}
             </button>
@@ -660,6 +704,117 @@ export function AdminConsole() {
                 </div>
               </section>
             </RevealSection>
+          )}
+
+          {tab === "reels" && (
+            <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+              <div className="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
+                <div>
+                  <h2 className="text-sm font-bold text-[#090E1A]">
+                    Reported Reels &amp; Stories Moderation
+                  </h2>
+                  <p className="text-xs text-neutral-500">
+                    Review community reports and remove policy-violating reels with audit logging.
+                  </p>
+                </div>
+              </div>
+
+              {reelReports.length === 0 ? (
+                <div className="p-10 text-center text-xs text-neutral-500">
+                  No reported reels in the moderation queue.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#F4F4F5] text-neutral-500">
+                      <tr>
+                        <th className="px-6 py-3 font-semibold">Vendor &amp; Caption</th>
+                        <th className="px-6 py-3 font-semibold">Reason</th>
+                        <th className="px-6 py-3 font-semibold">Reporter</th>
+                        <th className="px-6 py-3 font-semibold">Status</th>
+                        <th className="px-6 py-3 text-right font-semibold">Moderation</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-neutral-200">
+                      {reelReports.map((rep) => (
+                        <tr key={rep.id} className="hover:bg-[#F4F4F5]/60">
+                          <td className="px-6 py-3.5 max-w-xs">
+                            <p className="font-semibold text-[#090E1A]">{rep.vendorName}</p>
+                            <p className="truncate text-neutral-500">{rep.storyCaption}</p>
+                          </td>
+                          <td className="px-6 py-3.5">
+                            <p className="font-semibold capitalize text-[#090E1A]">{rep.reason}</p>
+                            {rep.details && (
+                              <p className="text-[11px] text-neutral-500">{rep.details}</p>
+                            )}
+                          </td>
+                          <td className="px-6 py-3.5 text-neutral-600">{rep.reporterName}</td>
+                          <td className="px-6 py-3.5 font-semibold capitalize text-[#090E1A]">
+                            {rep.status}
+                          </td>
+                          <td className="px-6 py-3.5 text-right space-x-2">
+                            {rep.status === "open" ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const res = await fetch("/api/admin/reels", {
+                                      method: "PATCH",
+                                      headers: { "Content-Type": "application/json" },
+                                      body: JSON.stringify({
+                                        reportId: rep.id,
+                                        action: "dismiss",
+                                      }),
+                                    });
+                                    if (res.ok) {
+                                      setReelReports((prev) =>
+                                        prev.map((r) =>
+                                          r.id === rep.id ? { ...r, status: "dismissed" } : r
+                                        )
+                                      );
+                                    }
+                                  }}
+                                  className="rounded-lg border border-neutral-200 px-3 py-1.5 text-[11px] font-semibold text-neutral-700 hover:bg-[#F4F4F5]"
+                                >
+                                  Dismiss
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const res = await fetch("/api/admin/reels", {
+                                      method: "PATCH",
+                                      headers: { "Content-Type": "application/json" },
+                                      body: JSON.stringify({
+                                        reportId: rep.id,
+                                        action: "remove_reel",
+                                      }),
+                                    });
+                                    if (res.ok) {
+                                      setReelReports((prev) =>
+                                        prev.map((r) =>
+                                          r.storyId === rep.storyId
+                                            ? { ...r, status: "actioned" }
+                                            : r
+                                        )
+                                      );
+                                    }
+                                  }}
+                                  className="rounded-lg bg-red-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-red-700"
+                                >
+                                  Remove Reel
+                                </button>
+                              </>
+                            ) : (
+                              <span className="text-[11px] text-neutral-400">Reviewed</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
           )}
         </div>
       </div>

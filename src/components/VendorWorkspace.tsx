@@ -51,10 +51,16 @@ interface VendorStoryItem {
   productId: string | null;
   mediaType: "image" | "video";
   mediaUrl: string;
+  thumbnailUrl?: string | null;
+  audioTitle?: string | null;
+  hashtags?: string[];
   caption: string;
   durationSec: number;
+  status?: "draft" | "published" | "removed";
   viewsCount: number;
   likesCount: number;
+  savesCount?: number;
+  commentsCount?: number;
   isActive: boolean;
   createdAt: string;
   productTitle?: string | null;
@@ -147,6 +153,9 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
   const [storyMediaType, setStoryMediaType] = useState<"image" | "video">("image");
   const [storyCaption, setStoryCaption] = useState("");
   const [storyProductId, setStoryProductId] = useState("");
+  const [storyHashtags, setStoryHashtags] = useState("");
+  const [storyAudioTitle, setStoryAudioTitle] = useState("");
+  const [storyStatus, setStoryStatus] = useState<"published" | "draft">("published");
   const [storyUploading, setStoryUploading] = useState(false);
   const [storyPublishing, setStoryPublishing] = useState(false);
 
@@ -306,6 +315,9 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
           mediaUrl: storyMediaUrl,
           caption: storyCaption.trim(),
           productId: storyProductId || null,
+          hashtags: storyHashtags.trim() || undefined,
+          audioTitle: storyAudioTitle.trim() || null,
+          status: storyStatus,
           durationSec: storyMediaType === "video" ? 15 : 8,
         }),
       });
@@ -326,9 +338,29 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
       setStoryMediaUrl("");
       setStoryCaption("");
       setStoryProductId("");
-      flashNotice("Story published to Reels feed.");
+      setStoryHashtags("");
+      setStoryAudioTitle("");
+      setStoryStatus("published");
+      flashNotice(
+        storyStatus === "draft" ? "Saved as draft." : "Story published to Reels feed."
+      );
     } finally {
       setStoryPublishing(false);
+    }
+  };
+
+  const handleToggleStoryStatus = async (story: VendorStoryItem) => {
+    const nextStatus = story.status === "draft" ? "published" : "draft";
+    const res = await fetch("/api/vendor/stories", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: story.id, status: nextStatus }),
+    });
+    if (res.ok) {
+      setStories((prev) =>
+        prev.map((s) => (s.id === story.id ? { ...s, status: nextStatus } : s))
+      );
+      flashNotice(nextStatus === "published" ? "Reel published." : "Moved to drafts.");
     }
   };
 
@@ -1746,12 +1778,68 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
                     </select>
                   </div>
 
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#090E1A]">
+                        Hashtags (optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={storyHashtags}
+                        onChange={(e) => setStoryHashtags(e.target.value)}
+                        placeholder="#fashion #lagos #newdrop"
+                        className="mt-1.5 w-full rounded-lg border border-neutral-200 px-3 py-2 text-xs text-[#090E1A] focus:border-[#090E1A] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#090E1A]">
+                        Audio Attribution (optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={storyAudioTitle}
+                        onChange={(e) => setStoryAudioTitle(e.target.value)}
+                        placeholder="Original Sound - Your Store"
+                        className="mt-1.5 w-full rounded-lg border border-neutral-200 px-3 py-2 text-xs text-[#090E1A] focus:border-[#090E1A] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setStoryStatus("published")}
+                      className={`rounded-lg border py-2 text-xs font-semibold ${
+                        storyStatus === "published"
+                          ? "border-[#090E1A] bg-[#090E1A] text-white"
+                          : "border-neutral-200 bg-white text-neutral-600"
+                      }`}
+                    >
+                      Publish Live
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStoryStatus("draft")}
+                      className={`rounded-lg border py-2 text-xs font-semibold ${
+                        storyStatus === "draft"
+                          ? "border-[#B17C27] bg-[#B17C27]/15 text-[#090E1A]"
+                          : "border-neutral-200 bg-white text-neutral-600"
+                      }`}
+                    >
+                      Save as Draft
+                    </button>
+                  </div>
+
                   <button
                     type="submit"
                     disabled={!storyMediaUrl || !storyCaption.trim() || storyPublishing || storyUploading}
                     className="w-full rounded-lg bg-[#090E1A] py-2.5 text-xs font-semibold text-white transition hover:bg-[#141c30] disabled:opacity-50"
                   >
-                    {storyPublishing ? "Publishing..." : "Publish to Reels Feed"}
+                    {storyPublishing
+                      ? "Saving..."
+                      : storyStatus === "draft"
+                      ? "Save Reel Draft"
+                      : "Publish to Reels Feed"}
                   </button>
                 </form>
 
@@ -1818,12 +1906,20 @@ export function VendorWorkspace({ vendorName }: { vendorName: string }) {
                             <div className="flex items-center justify-between pt-1 text-[11px] text-neutral-500">
                               <span className="inline-flex items-center gap-1">
                                 <Eye className="h-3.5 w-3.5" />
-                                {story.viewsCount} views
+                                {story.viewsCount}
                               </span>
                               <span className="inline-flex items-center gap-1">
                                 <Heart className="h-3.5 w-3.5 text-[#B17C27]" />
-                                {story.likesCount} likes
+                                {story.likesCount}
                               </span>
+                              <span>{story.savesCount ?? 0} saves</span>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleStoryStatus(story)}
+                                className="rounded-md border border-neutral-200 px-2 py-0.5 text-[10px] font-semibold text-[#090E1A] hover:bg-[#F4F4F5]"
+                              >
+                                {story.status === "draft" ? "Publish" : "Draft"}
+                              </button>
                             </div>
                           </div>
                         </div>

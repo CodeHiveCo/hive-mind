@@ -356,14 +356,27 @@ export const vendorStories = pgTable(
     productId: uuid("product_id").references(() => products.id, { onDelete: "set null" }),
     mediaType: text("media_type").notNull(), // image | video
     mediaUrl: text("media_url").notNull(),
+    thumbnailUrl: text("thumbnail_url"),
+    audioTitle: text("audio_title"),
+    hashtags: jsonb("hashtags").$type<string[]>().default([]).notNull(),
     caption: text("caption").notNull(),
     durationSec: integer("duration_sec").default(6).notNull(),
+    status: text("status").default("published").notNull(), // draft | published | removed
     viewsCount: integer("views_count").default(0).notNull(),
     likesCount: integer("likes_count").default(0).notNull(),
+    savesCount: integer("saves_count").default(0).notNull(),
+    commentsCount: integer("comments_count").default(0).notNull(),
+    sharesCount: integer("shares_count").default(0).notNull(),
+    totalWatchSec: integer("total_watch_sec").default(0).notNull(),
+    completionsCount: integer("completions_count").default(0).notNull(),
     isActive: boolean("is_active").default(true).notNull(),
+    deletedAt: timestamp("deleted_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
-  (table) => [index("vendor_stories_vendor_idx").on(table.vendorId)]
+  (table) => [
+    index("vendor_stories_vendor_idx").on(table.vendorId),
+    index("vendor_stories_status_created_idx").on(table.status, table.createdAt),
+  ]
 );
 
 export const storyLikes = pgTable(
@@ -379,6 +392,91 @@ export const storyLikes = pgTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [uniqueIndex("story_likes_unique_idx").on(table.storyId, table.userId)]
+);
+
+export const reelSaves = pgTable(
+  "reel_saves",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    storyId: uuid("story_id")
+      .notNull()
+      .references(() => vendorStories.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("reel_saves_unique_idx").on(table.storyId, table.userId)]
+);
+
+export const reelComments = pgTable(
+  "reel_comments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    storyId: uuid("story_id")
+      .notNull()
+      .references(() => vendorStories.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    parentId: uuid("parent_id"),
+    body: text("body").notNull(),
+    isDeleted: boolean("is_deleted").default(false).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("reel_comments_story_idx").on(table.storyId, table.createdAt)]
+);
+
+export const vendorFollows = pgTable(
+  "vendor_follows",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    vendorId: uuid("vendor_id")
+      .notNull()
+      .references(() => vendors.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("vendor_follows_unique_idx").on(table.vendorId, table.userId)]
+);
+
+export const reelReports = pgTable(
+  "reel_reports",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    storyId: uuid("story_id")
+      .notNull()
+      .references(() => vendorStories.id, { onDelete: "cascade" }),
+    reporterId: uuid("reporter_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    reason: text("reason").notNull(), // spam | misleading | inappropriate | copyright | other
+    details: text("details"),
+    status: text("status").default("open").notNull(), // open | dismissed | actioned
+    reviewedBy: uuid("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("reel_reports_status_idx").on(table.status, table.createdAt),
+    uniqueIndex("reel_reports_unique_idx").on(table.storyId, table.reporterId),
+  ]
+);
+
+export const reelViews = pgTable(
+  "reel_views",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    storyId: uuid("story_id")
+      .notNull()
+      .references(() => vendorStories.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    watchSec: integer("watch_sec").default(0).notNull(),
+    completed: boolean("completed").default(false).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("reel_views_story_idx").on(table.storyId, table.createdAt)]
 );
 
 // Relations

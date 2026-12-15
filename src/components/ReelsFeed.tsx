@@ -20,10 +20,22 @@ import {
   Check,
   Film,
   Loader2,
+  Bookmark,
+  MessageCircle,
+  Flag,
+  Music2,
+  Search,
+  Send,
+  X,
+  UserPlus,
+  UserCheck,
+  AlertTriangle,
 } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import { formatNaira } from "@/lib/format";
 import type { StoryFeedItem } from "@/app/api/stories/route";
+
+type FeedTab = "recommended" | "following" | "trending" | "saved";
 
 interface TrayVendor {
   vendorId: string;
@@ -31,6 +43,17 @@ interface TrayVendor {
   storeSlug: string;
   thumbnailUrl: string;
   mediaType: "image" | "video";
+}
+
+interface ReelCommentItem {
+  id: string;
+  storyId: string;
+  userId: string;
+  parentId: string | null;
+  body: string;
+  createdAt: string;
+  authorName: string;
+  authorRole: string;
 }
 
 const PAGE_SIZE = 4;
@@ -41,9 +64,14 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
 
   const [stories, setStories] = useState<StoryFeedItem[]>([]);
   const [trayVendors, setTrayVendors] = useState<TrayVendor[]>([]);
+  const [feedTab, setFeedTab] = useState<FeedTab>("recommended");
   const [selectedSlug, setSelectedSlug] = useState<string | null>(
     initialStoreSlug ?? null
   );
+  const [activeHashtag, setActiveHashtag] = useState<string | null>(null);
+  const [searchInput, setSearchInput] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+
   const [hasMore, setHasMore] = useState(false);
   const [nextOffset, setNextOffset] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -54,27 +82,48 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
   const [isPaused, setIsPaused] = useState(false);
   const [progress, setProgress] = useState(0);
   const [replaySeed, setReplaySeed] = useState(0);
+  const [videoErrorIds, setVideoErrorIds] = useState<Record<string, boolean>>({});
   const [addedId, setAddedId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+
+  // Comments drawer state
+  const [commentStory, setCommentStory] = useState<StoryFeedItem | null>(null);
+  const [comments, setComments] = useState<ReelCommentItem[]>([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentBody, setCommentBody] = useState("");
+  const [replyTo, setReplyTo] = useState<ReelCommentItem | null>(null);
+  const [commentSubmitting, setCommentSubmitting] = useState(false);
+
+  // Report modal state
+  const [reportStory, setReportStory] = useState<StoryFeedItem | null>(null);
+  const [reportReason, setReportReason] = useState<
+    "spam" | "misleading" | "inappropriate" | "copyright" | "other"
+  >("misleading");
+  const [reportDetails, setReportDetails] = useState("");
+  const [reportSubmitting, setReportSubmitting] = useState(false);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   const viewedIdsRef = useRef<Set<string>>(new Set());
+  const watchStartRef = useRef<number>(0);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 2400);
   }, []);
 
-  // Initial & filter-switch AJAX fetch (only sets state inside async callbacks)
+  // Initial & filter-switch AJAX fetch (setState only inside async callbacks)
   useEffect(() => {
     let active = true;
     const params = new URLSearchParams({
       offset: "0",
       limit: String(PAGE_SIZE),
+      tab: feedTab,
     });
     if (selectedSlug) params.set("storeSlug", selectedSlug);
+    if (activeHashtag) params.set("hashtag", activeHashtag);
+    if (searchQuery) params.set("q", searchQuery);
 
     fetch(`/api/stories?${params.toString()}`)
       .then((r) => (r.ok ? r.json() : null))
@@ -108,23 +157,31 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
     return () => {
       active = false;
     };
-  }, [selectedSlug]);
+  }, [feedTab, selectedSlug, activeHashtag, searchQuery]);
 
-  const handleSelectVendor = (slug: string | null) => {
-    if (slug === selectedSlug) return;
+  const applyFilter = (updater: () => void) => {
     setLoading(true);
-    setSelectedSlug(slug);
+    updater();
   };
 
-  // AJAX infinite prefetch when approaching end of loaded stories
+  // AJAX infinite prefetch
   const loadMoreStories = useCallback(
-    (slug: string | null, offset: number) => {
+    (
+      tab: FeedTab,
+      slug: string | null,
+      hashtag: string | null,
+      q: string,
+      offset: number
+    ) => {
       setLoadingMore(true);
       const params = new URLSearchParams({
         offset: String(offset),
         limit: String(PAGE_SIZE),
+        tab,
       });
       if (slug) params.set("storeSlug", slug);
+      if (hashtag) params.set("hashtag", hashtag);
+      if (q) params.set("q", q);
 
       fetch(`/api/stories?${params.toString()}`)
         .then((r) => (r.ok ? r.json() : null))
@@ -161,7 +218,7 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
     [stories.length]
   );
 
-  // IntersectionObserver to track active slide
+  // IntersectionObserver to track active slide & prefetch next page
   useEffect(() => {
     const root = containerRef.current;
     if (!root || stories.length === 0) return;
@@ -175,8 +232,15 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
               setActiveIndex(idx);
               setIsPaused(false);
               setProgress(0);
+              watchStartRef.current = Date.now();
               if (hasMore && !loadingMore && idx >= stories.length - 2) {
-                loadMoreStories(selectedSlug, nextOffset);
+                loadMoreStories(
+                  feedTab,
+                  selectedSlug,
+                  activeHashtag,
+                  searchQuery,
+                  nextOffset
+                );
               }
             }
           }
@@ -190,9 +254,19 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
     });
 
     return () => observer.disconnect();
-  }, [stories, hasMore, loadingMore, selectedSlug, nextOffset, loadMoreStories]);
+  }, [
+    stories,
+    hasMore,
+    loadingMore,
+    feedTab,
+    selectedSlug,
+    activeHashtag,
+    searchQuery,
+    nextOffset,
+    loadMoreStories,
+  ]);
 
-  // Video play/pause sync with activeIndex & isPaused
+  // Video playback lifecycle: play active, pause inactive
   useEffect(() => {
     videoRefs.current.forEach((vid, idx) => {
       if (!vid) return;
@@ -205,7 +279,7 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
     });
   }, [activeIndex, isPaused, isMuted]);
 
-  // Replayable progress bar for pictorial (image) stories — loops in place without skipping
+  // Replayable progress bar for pictorial (image) stories — loops in place
   useEffect(() => {
     const current = stories[activeIndex];
     if (!current || current.mediaType !== "image" || isPaused) return;
@@ -227,17 +301,25 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
     return () => clearInterval(timer);
   }, [activeIndex, isPaused, stories, replaySeed]);
 
-  // Record a single view after 1.2s of watching active story
+  // Record view + watch telemetry after 1.2s on active story
   useEffect(() => {
     const current = stories[activeIndex];
     if (!current || viewedIdsRef.current.has(current.id)) return;
 
     const timer = setTimeout(() => {
       viewedIdsRef.current.add(current.id);
+      const watchSec = Math.max(
+        1,
+        Math.round((Date.now() - (watchStartRef.current || Date.now())) / 1000)
+      );
       fetch(`/api/stories/${encodeURIComponent(current.id)}/engage`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "view" }),
+        body: JSON.stringify({
+          action: "view",
+          watchSec,
+          completed: watchSec >= Math.min(current.durationSec, 5),
+        }),
       })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
@@ -258,6 +340,7 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
   // Keyboard navigation
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (commentStory || reportStory) return;
       if (e.key === "ArrowDown") {
         e.preventDefault();
         scrollToSlide(activeIndex + 1);
@@ -274,7 +357,7 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeIndex, scrollToSlide]);
+  }, [activeIndex, scrollToSlide, commentStory, reportStory]);
 
   const handleReplay = () => {
     const current = stories[activeIndex];
@@ -294,10 +377,7 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
 
   const handleToggleLike = async (story: StoryFeedItem) => {
     const optimisticLiked = !story.likedByMe;
-    const optimisticCount = Math.max(
-      0,
-      story.likesCount + (optimisticLiked ? 1 : -1)
-    );
+    const optimisticCount = Math.max(0, story.likesCount + (optimisticLiked ? 1 : -1));
 
     setStories((prev) =>
       prev.map((s) =>
@@ -324,7 +404,6 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
             : s
         )
       );
-      showToast("Sign in to like vendor stories.");
       router.push("/login?next=/reels");
       return;
     }
@@ -347,10 +426,200 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
     }
   };
 
+  const handleToggleSave = async (story: StoryFeedItem) => {
+    const optimisticSaved = !story.savedByMe;
+    const optimisticCount = Math.max(0, story.savesCount + (optimisticSaved ? 1 : -1));
+
+    setStories((prev) =>
+      prev.map((s) =>
+        s.id === story.id
+          ? { ...s, savedByMe: optimisticSaved, savesCount: optimisticCount }
+          : s
+      )
+    );
+
+    const res = await fetch(
+      `/api/stories/${encodeURIComponent(story.id)}/engage`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "save" }),
+      }
+    );
+
+    if (res.status === 401) {
+      setStories((prev) =>
+        prev.map((s) =>
+          s.id === story.id
+            ? { ...s, savedByMe: story.savedByMe, savesCount: story.savesCount }
+            : s
+        )
+      );
+      router.push("/login?next=/reels");
+      return;
+    }
+
+    if (res.ok) {
+      const data = await res.json();
+      if (typeof data.savesCount === "number") {
+        setStories((prev) =>
+          prev.map((s) =>
+            s.id === story.id
+              ? {
+                  ...s,
+                  savedByMe: Boolean(data.savedByMe),
+                  savesCount: data.savesCount,
+                }
+              : s
+          )
+        );
+      }
+      showToast(optimisticSaved ? "Saved to your Reels." : "Removed from Saved.");
+    }
+  };
+
+  const handleToggleFollow = async (story: StoryFeedItem) => {
+    const res = await fetch(
+      `/api/vendors/${encodeURIComponent(story.vendorId)}/follow`,
+      { method: "POST" }
+    );
+    if (res.status === 401) {
+      router.push("/login?next=/reels");
+      return;
+    }
+    if (res.ok) {
+      const data = await res.json();
+      setStories((prev) =>
+        prev.map((s) =>
+          s.vendorId === story.vendorId
+            ? { ...s, followingVendor: Boolean(data.following) }
+            : s
+        )
+      );
+      showToast(
+        data.following
+          ? `Following ${story.storeName}`
+          : `Unfollowed ${story.storeName}`
+      );
+    }
+  };
+
+  const openComments = async (story: StoryFeedItem) => {
+    setCommentStory(story);
+    setReplyTo(null);
+    setCommentBody("");
+    setCommentsLoading(true);
+    try {
+      const res = await fetch(
+        `/api/stories/${encodeURIComponent(story.id)}/comments`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setComments(Array.isArray(data.comments) ? data.comments : []);
+      }
+    } finally {
+      setCommentsLoading(false);
+    }
+  };
+
+  const handleSubmitComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!commentStory || !commentBody.trim()) return;
+    setCommentSubmitting(true);
+    try {
+      const res = await fetch(
+        `/api/stories/${encodeURIComponent(commentStory.id)}/comments`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            body: commentBody.trim(),
+            parentId: replyTo?.id ?? null,
+          }),
+        }
+      );
+      if (res.status === 401) {
+        router.push("/login?next=/reels");
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Could not post comment.");
+        return;
+      }
+      if (data.comment) {
+        setComments((prev) => [...prev, data.comment]);
+      }
+      if (typeof data.commentsCount === "number") {
+        setStories((prev) =>
+          prev.map((s) =>
+            s.id === commentStory.id
+              ? { ...s, commentsCount: data.commentsCount }
+              : s
+          )
+        );
+      }
+      setCommentBody("");
+      setReplyTo(null);
+    } finally {
+      setCommentSubmitting(false);
+    }
+  };
+
+  const handleSubmitReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!reportStory) return;
+    setReportSubmitting(true);
+    try {
+      const res = await fetch(
+        `/api/stories/${encodeURIComponent(reportStory.id)}/report`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            reason: reportReason,
+            details: reportDetails.trim() || undefined,
+          }),
+        }
+      );
+      if (res.status === 401) {
+        router.push("/login?next=/reels");
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.error || "Report failed.");
+        return;
+      }
+      showToast(data.message || "Report submitted.");
+      setReportStory(null);
+      setReportDetails("");
+    } finally {
+      setReportSubmitting(false);
+    }
+  };
+
   const handleShare = async (story: StoryFeedItem) => {
     const shareUrl = `${window.location.origin}/reels?storeSlug=${encodeURIComponent(
       story.storeSlug
     )}`;
+    fetch(`/api/stories/${encodeURIComponent(story.id)}/engage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "share" }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && typeof data.sharesCount === "number") {
+          setStories((prev) =>
+            prev.map((s) =>
+              s.id === story.id ? { ...s, sharesCount: data.sharesCount } : s
+            )
+          );
+        }
+      })
+      .catch(() => {});
+
     try {
       await navigator.clipboard.writeText(shareUrl);
       showToast("Reel link copied to clipboard.");
@@ -378,28 +647,111 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
     setTimeout(() => setAddedId(null), 1600);
   };
 
+  const topLevelComments = comments.filter((c) => !c.parentId);
+  const repliesByParent = comments.reduce<Record<string, ReelCommentItem[]>>(
+    (acc, c) => {
+      if (c.parentId) {
+        acc[c.parentId] = acc[c.parentId] || [];
+        acc[c.parentId].push(c);
+      }
+      return acc;
+    },
+    {}
+  );
+
   return (
     <div className="relative flex h-full flex-col bg-[#090E1A] text-white overflow-hidden">
-      {/* Toast Notification */}
+      {/* Toast */}
       {toast && (
         <div className="fixed left-1/2 top-20 z-50 -translate-x-1/2 rounded-lg border border-[#B17C27]/40 bg-[#090E1A]/95 px-4 py-2 text-xs font-semibold text-white shadow-xl">
           {toast}
         </div>
       )}
 
-      {/* Top Horizontal Story Tray (AJAX Filter) */}
-      <div className="shrink-0 border-b border-white/10 bg-[#090E1A] px-4 py-2.5">
-        <div className="mx-auto flex max-w-4xl items-center gap-2.5 overflow-x-auto no-scrollbar">
+      {/* Top Discovery Bar: Feed Tabs + Search + Story Tray */}
+      <div className="shrink-0 border-b border-white/10 bg-[#090E1A] px-4 py-2.5 space-y-2">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2">
+          {/* Feed Mode Tabs */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            {(
+              [
+                { id: "recommended", label: "For You" },
+                { id: "following", label: "Following" },
+                { id: "trending", label: "Trending" },
+                { id: "saved", label: "Saved" },
+              ] as { id: FeedTab; label: string }[]
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => applyFilter(() => setFeedTab(t.id))}
+                className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  feedTab === t.id
+                    ? "bg-[#B17C27] text-[#090E1A]"
+                    : "bg-white/5 text-neutral-300 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+
+            {activeHashtag && (
+              <button
+                type="button"
+                onClick={() => applyFilter(() => setActiveHashtag(null))}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#B17C27] bg-[#B17C27]/15 px-2.5 py-1.5 text-xs font-semibold text-[#B17C27]"
+              >
+                #{activeHashtag}
+                <X className="h-3 w-3" />
+              </button>
+            )}
+          </div>
+
+          {/* Search Reels */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              applyFilter(() => setSearchQuery(searchInput.trim()));
+            }}
+            className="flex items-center gap-1.5"
+          >
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
+              <input
+                type="text"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Search reels or #tags..."
+                className="w-44 sm:w-56 rounded-lg border border-white/10 bg-white/5 py-1.5 pl-8 pr-3 text-xs text-white placeholder:text-neutral-400 focus:border-[#B17C27] focus:outline-none"
+              />
+            </div>
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchInput("");
+                  applyFilter(() => setSearchQuery(""));
+                }}
+                className="rounded-lg border border-white/10 px-2 py-1.5 text-xs text-neutral-300 hover:bg-white/10"
+              >
+                Clear
+              </button>
+            )}
+          </form>
+        </div>
+
+        {/* Vendor Story Tray */}
+        <div className="mx-auto flex max-w-4xl items-center gap-2 overflow-x-auto no-scrollbar">
           <button
             type="button"
-            onClick={() => handleSelectVendor(null)}
-            className={`shrink-0 rounded-lg border px-3 py-2 text-xs font-semibold transition ${
+            onClick={() => applyFilter(() => setSelectedSlug(null))}
+            className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
               selectedSlug === null
-                ? "border-[#B17C27] bg-[#B17C27] text-[#090E1A]"
+                ? "border-[#B17C27] bg-white/10 text-white"
                 : "border-white/10 bg-white/5 text-neutral-300 hover:border-[#B17C27]/60"
             }`}
           >
-            All Reels
+            All Vendors
           </button>
 
           {trayVendors.map((v) => {
@@ -409,15 +761,15 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
               <button
                 key={v.vendorId}
                 type="button"
-                onClick={() => handleSelectVendor(v.storeSlug)}
-                className={`flex shrink-0 items-center gap-2.5 rounded-lg border px-3 py-1.5 text-left transition ${
+                onClick={() => applyFilter(() => setSelectedSlug(v.storeSlug))}
+                className={`flex shrink-0 items-center gap-2 rounded-lg border px-2.5 py-1 text-left transition ${
                   isSelected
                     ? "border-[#B17C27] bg-[#B17C27]/15"
                     : "border-white/10 bg-white/5 hover:border-[#B17C27]/60"
                 }`}
               >
                 <div
-                  className={`relative h-7 w-7 overflow-hidden rounded-lg border-2 ${
+                  className={`relative h-6 w-6 overflow-hidden rounded-md border ${
                     isSelected || isCurrentVendor
                       ? "border-[#B17C27]"
                       : "border-white/25"
@@ -430,24 +782,19 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
                     className="object-cover"
                   />
                 </div>
-                <div className="max-w-[130px]">
-                  <p className="truncate text-xs font-semibold text-white">
-                    {v.storeName}
-                  </p>
-                  <p className="text-[10px] text-[#B17C27]">
-                    {v.mediaType === "video" ? "Video Reel" : "Story"}
-                  </p>
-                </div>
+                <span className="max-w-[120px] truncate text-xs font-medium text-white">
+                  {v.storeName}
+                </span>
               </button>
             );
           })}
         </div>
       </div>
 
-      {/* Main Content Area */}
+      {/* Main Feed Area */}
       {loading ? (
         <div className="flex flex-1 items-center justify-center px-4">
-          <div className="h-[min(640px,calc(100%-1.5rem))] w-full max-w-[420px] animate-pulse rounded-2xl border border-white/10 bg-white/5 flex flex-col items-center justify-center gap-2">
+          <div className="flex h-[min(620px,calc(100%-1.5rem))] w-full max-w-[420px] animate-pulse flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5">
             <Loader2 className="h-7 w-7 animate-spin text-[#B17C27]" />
             <p className="text-xs font-semibold text-neutral-300">
               Loading live vendor reels...
@@ -457,20 +804,32 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
       ) : stories.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
           <Film className="h-10 w-10 text-[#B17C27]" />
-          <h1 className="mt-4 text-xl font-bold">No Reels Available</h1>
+          <h1 className="mt-4 text-lg font-bold">
+            {feedTab === "following"
+              ? "Follow stores to see their Reels here"
+              : feedTab === "saved"
+              ? "No saved Reels yet"
+              : "No Reels Found"}
+          </h1>
           <p className="mt-2 max-w-md text-xs text-neutral-400">
-            No vendor stories matched this filter. Switch back to all reels or explore the marketplace.
+            Switch to For You or clear your active filters to explore live vendor product stories.
           </p>
           <div className="mt-5 flex items-center gap-3">
-            {selectedSlug && (
-              <button
-                type="button"
-                onClick={() => handleSelectVendor(null)}
-                className="rounded-lg bg-[#B17C27] px-4 py-2 text-xs font-semibold text-[#090E1A] hover:bg-[#c88f32]"
-              >
-                Show All Reels
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() =>
+                applyFilter(() => {
+                  setFeedTab("recommended");
+                  setSelectedSlug(null);
+                  setActiveHashtag(null);
+                  setSearchQuery("");
+                  setSearchInput("");
+                })
+              }
+              className="rounded-lg bg-[#B17C27] px-4 py-2 text-xs font-semibold text-[#090E1A] hover:bg-[#c88f32]"
+            >
+              Explore For You
+            </button>
             <Link
               href="/search"
               className="rounded-lg border border-white/15 px-4 py-2 text-xs font-semibold text-white hover:bg-white/10"
@@ -486,6 +845,9 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
         >
           {stories.map((story, idx) => {
             const isActive = idx === activeIndex;
+            const shouldPreload = idx === activeIndex || idx === activeIndex + 1;
+            const hasVideoError = Boolean(videoErrorIds[story.id]);
+
             return (
               <div
                 key={story.id}
@@ -493,7 +855,7 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
                   slideRefs.current[idx] = el;
                 }}
                 data-index={idx}
-                className="mx-auto flex h-full w-full max-w-[440px] snap-start items-center justify-center px-3 py-3"
+                className="mx-auto flex h-full w-full max-w-[440px] snap-start items-center justify-center px-3 py-2.5"
               >
                 <div className="relative h-full w-full overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl">
                   {/* Top Progress Bar */}
@@ -509,15 +871,23 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
                     onClick={() => setIsPaused((p) => !p)}
                     className="relative h-full w-full cursor-pointer select-none"
                   >
-                    {story.mediaType === "video" ? (
+                    {story.mediaType === "video" && !hasVideoError ? (
                       <video
                         ref={(el) => {
                           videoRefs.current[idx] = el;
                         }}
                         src={story.mediaUrl}
+                        poster={story.thumbnailUrl ?? undefined}
+                        preload={shouldPreload ? "auto" : "metadata"}
                         loop
                         playsInline
                         muted={isMuted}
+                        onError={() =>
+                          setVideoErrorIds((prev) => ({
+                            ...prev,
+                            [story.id]: true,
+                          }))
+                        }
                         onTimeUpdate={(e) => {
                           if (!isActive) return;
                           const vid = e.currentTarget;
@@ -527,6 +897,26 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
                         }}
                         className="h-full w-full object-cover"
                       />
+                    ) : story.mediaType === "video" && hasVideoError ? (
+                      <div className="flex h-full flex-col items-center justify-center bg-[#090E1A] p-6 text-center">
+                        <AlertTriangle className="h-8 w-8 text-[#B17C27]" />
+                        <p className="mt-2 text-xs font-semibold text-white">
+                          Video failed to load
+                        </p>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setVideoErrorIds((prev) => ({
+                              ...prev,
+                              [story.id]: false,
+                            }));
+                          }}
+                          className="mt-3 rounded-lg bg-[#B17C27] px-3 py-1.5 text-xs font-semibold text-[#090E1A]"
+                        >
+                          Retry
+                        </button>
+                      </div>
                     ) : (
                       <Image
                         src={story.mediaUrl}
@@ -537,10 +927,8 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
                       />
                     )}
 
-                    {/* Bottom gradient for text legibility */}
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#090E1A] via-[#090E1A]/70 to-transparent" />
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-[#090E1A] via-[#090E1A]/75 to-transparent" />
 
-                    {/* Play/Pause Center Indicator */}
                     {isActive && isPaused && (
                       <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25">
                         <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#090E1A]/85 text-[#B17C27]">
@@ -551,13 +939,12 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
                   </div>
 
                   {/* Top-Right Controls: Replay, Pause/Play, Mute */}
-                  <div className="absolute right-3 top-6 z-20 flex items-center gap-2">
+                  <div className="absolute right-3 top-6 z-20 flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={handleReplay}
                       className="rounded-lg bg-[#090E1A]/75 p-2 text-white backdrop-blur hover:bg-[#090E1A]"
                       aria-label="Replay"
-                      title="Replay"
                     >
                       <RotateCcw className="h-4 w-4" />
                     </button>
@@ -588,67 +975,159 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
                   </div>
 
                   {/* Right-Side Action Rail */}
-                  <div className="absolute bottom-24 right-3 z-20 flex flex-col items-center gap-3.5">
+                  <div className="absolute bottom-24 right-3 z-20 flex flex-col items-center gap-3">
                     <button
                       type="button"
                       onClick={() => handleToggleLike(story)}
-                      className="flex flex-col items-center gap-1 text-white"
-                      aria-label="Like story"
+                      className="flex flex-col items-center gap-0.5 text-white"
+                      aria-label="Like reel"
                     >
                       <span
-                        className={`flex h-10 w-10 items-center justify-center rounded-lg backdrop-blur transition ${
+                        className={`flex h-9 w-9 items-center justify-center rounded-lg backdrop-blur transition ${
                           story.likedByMe
                             ? "bg-[#B17C27] text-[#090E1A]"
                             : "bg-[#090E1A]/75 text-white hover:bg-[#090E1A]"
                         }`}
                       >
                         <Heart
-                          className={`h-5 w-5 ${
-                            story.likedByMe ? "fill-current" : ""
-                          }`}
+                          className={`h-4 w-4 ${story.likedByMe ? "fill-current" : ""}`}
                         />
                       </span>
-                      <span className="text-[11px] font-semibold">
+                      <span className="text-[10px] font-semibold">
                         {story.likesCount}
                       </span>
                     </button>
 
-                    <div className="flex flex-col items-center gap-1 text-white">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#090E1A]/75 backdrop-blur">
-                        <Eye className="h-5 w-5" />
+                    <button
+                      type="button"
+                      onClick={() => openComments(story)}
+                      className="flex flex-col items-center gap-0.5 text-white"
+                      aria-label="Comments"
+                    >
+                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#090E1A]/75 backdrop-blur hover:bg-[#090E1A]">
+                        <MessageCircle className="h-4 w-4" />
                       </span>
-                      <span className="text-[11px] font-semibold">
+                      <span className="text-[10px] font-semibold">
+                        {story.commentsCount}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleToggleSave(story)}
+                      className="flex flex-col items-center gap-0.5 text-white"
+                      aria-label="Save reel"
+                    >
+                      <span
+                        className={`flex h-9 w-9 items-center justify-center rounded-lg backdrop-blur transition ${
+                          story.savedByMe
+                            ? "bg-[#B17C27] text-[#090E1A]"
+                            : "bg-[#090E1A]/75 text-white hover:bg-[#090E1A]"
+                        }`}
+                      >
+                        <Bookmark
+                          className={`h-4 w-4 ${story.savedByMe ? "fill-current" : ""}`}
+                        />
+                      </span>
+                      <span className="text-[10px] font-semibold">
+                        {story.savesCount}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleShare(story)}
+                      className="flex flex-col items-center gap-0.5 text-white"
+                      aria-label="Share reel"
+                    >
+                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#090E1A]/75 backdrop-blur hover:bg-[#090E1A]">
+                        <Share2 className="h-4 w-4" />
+                      </span>
+                      <span className="text-[10px] font-semibold">
+                        {story.sharesCount}
+                      </span>
+                    </button>
+
+                    <div className="flex flex-col items-center gap-0.5 text-white">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#090E1A]/75 backdrop-blur">
+                        <Eye className="h-4 w-4" />
+                      </span>
+                      <span className="text-[10px] font-semibold">
                         {story.viewsCount}
                       </span>
                     </div>
 
                     <button
                       type="button"
-                      onClick={() => handleShare(story)}
-                      className="flex flex-col items-center gap-1 text-white"
-                      aria-label="Share reel"
+                      onClick={() => setReportStory(story)}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#090E1A]/75 text-neutral-300 backdrop-blur hover:text-red-400"
+                      aria-label="Report reel"
+                      title="Report inappropriate content"
                     >
-                      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#090E1A]/75 backdrop-blur hover:bg-[#090E1A]">
-                        <Share2 className="h-5 w-5" />
-                      </span>
-                      <span className="text-[11px] font-semibold">Share</span>
+                      <Flag className="h-3.5 w-3.5" />
                     </button>
                   </div>
 
-                  {/* Bottom-Left Storefront & Shoppable Product Card */}
-                  <div className="absolute bottom-3.5 left-3 right-16 z-20 space-y-2.5">
-                    <div>
+                  {/* Bottom-Left Creator, Hashtags, Audio & Shoppable Card */}
+                  <div className="absolute bottom-3.5 left-3 right-16 z-20 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Link
                         href={`/store/${story.storeSlug}`}
-                        className="inline-flex items-center gap-2 text-xs font-bold text-white hover:text-[#B17C27]"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-white hover:text-[#B17C27]"
                       >
                         <Store className="h-3.5 w-3.5 text-[#B17C27]" />
                         {story.storeName}
                       </Link>
-                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-neutral-200">
-                        {story.caption}
-                      </p>
+                      {!story.id.startsWith("demo-story-") && (
+                        <button
+                          type="button"
+                          onClick={() => handleToggleFollow(story)}
+                          className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold transition ${
+                            story.followingVendor
+                              ? "border border-white/25 bg-white/10 text-white"
+                              : "bg-[#B17C27] text-[#090E1A] hover:bg-[#c88f32]"
+                          }`}
+                        >
+                          {story.followingVendor ? (
+                            <>
+                              <UserCheck className="h-3 w-3" />
+                              Following
+                            </>
+                          ) : (
+                            <>
+                              <UserPlus className="h-3 w-3" />
+                              Follow
+                            </>
+                          )}
+                        </button>
+                      )}
                     </div>
+
+                    <p className="line-clamp-2 text-xs leading-relaxed text-neutral-200">
+                      {story.caption}
+                    </p>
+
+                    {story.hashtags.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {story.hashtags.slice(0, 4).map((tag) => (
+                          <button
+                            key={tag}
+                            type="button"
+                            onClick={() => applyFilter(() => setActiveHashtag(tag))}
+                            className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold text-[#B17C27] hover:bg-white/20"
+                          >
+                            #{tag}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {story.audioTitle && (
+                      <div className="flex items-center gap-1.5 text-[11px] text-neutral-300">
+                        <Music2 className="h-3 w-3 shrink-0 text-[#B17C27]" />
+                        <span className="truncate">{story.audioTitle}</span>
+                      </div>
+                    )}
 
                     {story.product && (
                       <div className="flex items-center justify-between gap-2.5 rounded-xl border border-white/15 bg-[#090E1A]/90 p-2 backdrop-blur">
@@ -728,6 +1207,183 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
           >
             <ChevronDown className="h-5 w-5" />
           </button>
+        </div>
+      )}
+
+      {/* Comments Drawer */}
+      {commentStory && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center">
+          <div className="flex max-h-[80vh] w-full max-w-md flex-col rounded-t-2xl border border-white/15 bg-[#090E1A] text-white sm:rounded-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
+              <div>
+                <h3 className="text-sm font-bold">
+                  Comments ({commentStory.commentsCount})
+                </h3>
+                <p className="text-[11px] text-neutral-400 truncate max-w-[260px]">
+                  {commentStory.storeName}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCommentStory(null)}
+                className="rounded-lg p-1.5 text-neutral-400 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {commentsLoading ? (
+                <div className="flex items-center justify-center py-8 text-xs text-neutral-400">
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#B17C27]" />
+                  Loading comments...
+                </div>
+              ) : topLevelComments.length === 0 ? (
+                <p className="py-8 text-center text-xs text-neutral-400">
+                  No comments yet. Be the first to ask about this product.
+                </p>
+              ) : (
+                topLevelComments.map((c) => (
+                  <div key={c.id} className="space-y-2">
+                    <div className="rounded-lg bg-white/5 p-3">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="font-bold text-white">{c.authorName}</span>
+                        <button
+                          type="button"
+                          onClick={() => setReplyTo(c)}
+                          className="font-semibold text-[#B17C27] hover:underline"
+                        >
+                          Reply
+                        </button>
+                      </div>
+                      <p className="mt-1 text-xs text-neutral-200">{c.body}</p>
+                    </div>
+                    {(repliesByParent[c.id] ?? []).map((r) => (
+                      <div
+                        key={r.id}
+                        className="ml-5 rounded-lg border-l-2 border-[#B17C27]/50 bg-white/5 p-2.5"
+                      >
+                        <p className="text-[11px] font-bold text-white">
+                          {r.authorName}
+                        </p>
+                        <p className="mt-0.5 text-xs text-neutral-300">{r.body}</p>
+                      </div>
+                    ))}
+                  </div>
+                ))
+              )}
+            </div>
+
+            <form
+              onSubmit={handleSubmitComment}
+              className="border-t border-white/10 p-3 space-y-2"
+            >
+              {replyTo && (
+                <div className="flex items-center justify-between rounded-md bg-white/5 px-2.5 py-1 text-[11px] text-neutral-300">
+                  <span>Replying to {replyTo.authorName}</span>
+                  <button
+                    type="button"
+                    onClick={() => setReplyTo(null)}
+                    className="text-[#B17C27]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={commentBody}
+                  onChange={(e) => setCommentBody(e.target.value)}
+                  maxLength={400}
+                  placeholder="Write a comment..."
+                  className="flex-1 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs text-white placeholder:text-neutral-400 focus:border-[#B17C27] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={!commentBody.trim() || commentSubmitting}
+                  className="inline-flex items-center justify-center rounded-lg bg-[#B17C27] px-3 py-2 text-xs font-semibold text-[#090E1A] disabled:opacity-50"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Report Modal */}
+      {reportStory && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 px-4">
+          <form
+            onSubmit={handleSubmitReport}
+            className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#090E1A] p-5 text-white space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold">Report Reel</h3>
+              <button
+                type="button"
+                onClick={() => setReportStory(null)}
+                className="rounded-lg p-1 text-neutral-400 hover:bg-white/10"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-neutral-300">
+                Reason
+              </label>
+              <select
+                value={reportReason}
+                onChange={(e) =>
+                  setReportReason(
+                    e.target.value as
+                      | "spam"
+                      | "misleading"
+                      | "inappropriate"
+                      | "copyright"
+                      | "other"
+                  )
+                }
+                className="mt-1.5 w-full rounded-lg border border-white/15 bg-[#090E1A] px-3 py-2 text-xs text-white"
+              >
+                <option value="misleading">Misleading product claim</option>
+                <option value="spam">Spam or repetitive</option>
+                <option value="inappropriate">Inappropriate content</option>
+                <option value="copyright">Copyright / IP issue</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-neutral-300">
+                Additional details (optional)
+              </label>
+              <textarea
+                rows={3}
+                value={reportDetails}
+                onChange={(e) => setReportDetails(e.target.value)}
+                maxLength={400}
+                placeholder="Describe what is wrong with this reel..."
+                className="mt-1.5 w-full rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs text-white placeholder:text-neutral-500"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setReportStory(null)}
+                className="rounded-lg border border-white/15 px-3.5 py-2 text-xs font-semibold text-neutral-300"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={reportSubmitting}
+                className="rounded-lg bg-[#B17C27] px-4 py-2 text-xs font-semibold text-[#090E1A] disabled:opacity-50"
+              >
+                {reportSubmitting ? "Submitting..." : "Submit Report"}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>
