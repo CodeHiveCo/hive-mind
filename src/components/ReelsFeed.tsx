@@ -660,7 +660,7 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
   );
 
   return (
-    <div className="relative flex h-full flex-col bg-[#090E1A] text-white overflow-hidden">
+    <div className="relative flex h-full flex-col bg-african-roots-dark text-white overflow-hidden">
       {/* Toast */}
       {toast && (
         <div className="fixed left-1/2 top-20 z-50 -translate-x-1/2 rounded-lg border border-[#B17C27]/40 bg-[#090E1A]/95 px-4 py-2 text-xs font-semibold text-white shadow-xl">
@@ -669,7 +669,7 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
       )}
 
       {/* Top Discovery Bar: Feed Tabs + Search + Story Tray */}
-      <div className="shrink-0 border-b border-white/10 bg-[#090E1A] px-4 py-2.5 space-y-2">
+      <div className="shrink-0 border-b border-[#B17C27]/25 bg-african-roots-dark px-4 py-2.5 space-y-2">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2">
           {/* Feed Mode Tabs */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">

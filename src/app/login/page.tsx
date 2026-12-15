@@ -82,7 +82,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="grid h-screen overflow-hidden grid-cols-1 lg:grid-cols-12 bg-white">
+    <div className="grid h-screen overflow-hidden grid-cols-1 lg:grid-cols-12 bg-african-roots-light">
       {/* Left Column — Clean Vella-style Editorial Auth */}
       <div className="relative flex flex-col justify-center px-6 sm:px-12 lg:col-span-7">
         <Link

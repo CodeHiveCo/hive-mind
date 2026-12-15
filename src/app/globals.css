@@ -26,3 +26,19 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
 }
+
+/* African Roots geometric & branching root-vein backgrounds on solid brand surfaces */
+.bg-african-roots-light {
+  background-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 0v48l-12 20m12-20l14 24m-14 6v82M100 0v36L86 58m14-22l16 24m-16 32v68' stroke='%23B17C27' stroke-opacity='0.085' stroke-width='1.25'/%3E%3Cpath d='M44 24l16-12 16 12M44 36l16-12 16 12M124 116l16-12 16 12m-32 12l16-12 16 12' stroke='%23090E1A' stroke-opacity='0.05' stroke-width='1.15'/%3E%3Cpath d='M60 88l12 12-12 12-12-12zM60 94l6 6-6 6-6-6z' stroke='%23B17C27' stroke-opacity='0.08' stroke-width='1.1'/%3E%3Cpath d='M138 30l10 10-10 10-10-10zM0 124h36m74 20h50' stroke='%23090E1A' stroke-opacity='0.045' stroke-width='1' stroke-dasharray='4 4'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.bg-african-roots-stone {
+  background-color: #f7f6f3;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 0v48l-12 20m12-20l14 24m-14 6v82M100 0v36L86 58m14-22l16 24m-16 32v68' stroke='%23B17C27' stroke-opacity='0.11' stroke-width='1.25'/%3E%3Cpath d='M44 24l16-12 16 12M44 36l16-12 16 12M124 116l16-12 16 12m-32 12l16-12 16 12' stroke='%23090E1A' stroke-opacity='0.06' stroke-width='1.15'/%3E%3Cpath d='M60 88l12 12-12 12-12-12z' stroke='%23B17C27' stroke-opacity='0.1' stroke-width='1.1'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.bg-african-roots-dark {
+  background-color: #090e1a;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 0v48l-12 20m12-20l14 24m-14 6v82M100 0v36L86 58m14-22l16 24m-16 32v68' stroke='%23B17C27' stroke-opacity='0.13' stroke-width='1.25'/%3E%3Cpath d='M44 24l16-12 16 12M44 36l16-12 16 12M124 116l16-12 16 12m-32 12l16-12 16 12' stroke='%23FFFFFF' stroke-opacity='0.055' stroke-width='1.15'/%3E%3Cpath d='M60 88l12 12-12 12-12-12zM60 94l6 6-6 6-6-6z' stroke='%23B17C27' stroke-opacity='0.12' stroke-width='1.1'/%3E%3Cpath d='M138 30l10 10-10 10-10-10zM0 124h36m74 20h50' stroke='%23FFFFFF' stroke-opacity='0.045' stroke-width='1' stroke-dasharray='4 4'/%3E%3C/g%3E%3C/svg%3E");
+}

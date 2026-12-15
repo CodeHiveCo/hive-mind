@@ -376,7 +376,7 @@ export function SearchCatalogClient({
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
         {/* Fixed / Sticky Desktop Sidebar */}
         <aside className="hidden lg:block lg:col-span-3">
-          <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-6">
+          <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto rounded-2xl border border-[#B17C27]/25 bg-african-roots-stone p-6">
             {FilterPanelContent}
           </div>
         </aside>

@@ -172,9 +172,9 @@ export function AdminConsole() {
   const pendingVendorsCount = vendors.filter((v) => v.status === "pending").length;
 
   return (
-    <div className="flex min-h-screen bg-white text-[#090E1A]">
-      {/* Warm Stone Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-neutral-200 bg-[#F7F6F3] p-6 lg:flex">
+    <div className="flex min-h-screen bg-african-roots-light text-[#090E1A]">
+      {/* Warm Stone Sidebar with African Root Lines */}
+      <aside className="hidden w-64 shrink-0 flex-col justify-between border-r border-[#B17C27]/20 bg-african-roots-stone p-6 lg:flex">
         <div>
           <Link href="/" className="block px-2">
             <span className="text-xl font-bold tracking-tight text-[#090E1A]">

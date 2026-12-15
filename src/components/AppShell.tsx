@@ -20,7 +20,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (isReels) {
     return (
-      <div className="flex h-dvh flex-col overflow-hidden bg-[#090E1A]">
+      <div className="flex h-dvh flex-col overflow-hidden bg-african-roots-dark">
         <Navbar />
         <main className="flex-1 overflow-hidden">{children}</main>
       </div>
@@ -30,7 +30,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <Navbar />
-      <main className="flex-1">{children}</main>
+      <main className="flex-1 bg-african-roots-light">{children}</main>
       <Footer />
     </>
   );

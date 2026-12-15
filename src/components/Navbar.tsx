@@ -86,7 +86,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-[#090E1A] text-white">
+    <header className="sticky top-0 z-40 border-b border-[#B17C27]/30 bg-african-roots-dark text-white">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
         <div className="flex items-center gap-6">
           <Link href="/" className="text-xl font-bold tracking-tight text-white">

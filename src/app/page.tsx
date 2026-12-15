@@ -10,6 +10,7 @@ import {
 import { PopularProductsSection } from "@/components/PopularProductsSection";
 import { ProductCard } from "@/components/ProductCard";
 import { HeroEntrance, RevealSection, StaggerGrid } from "@/components/MotionPrimitives";
+import { AfricanRootDivider } from "@/components/AfricanRootsPattern";
 import { formatNaira } from "@/lib/format";
 
 async function HomeContent() {
@@ -227,7 +228,8 @@ async function HomeContent() {
         </RevealSection>
 
         {/* 5. Featured Storefronts (Clean, Zero Pills/Badges) */}
-        <RevealSection className="space-y-6 border-t border-neutral-200 pt-12">
+        <AfricanRootDivider />
+        <RevealSection className="space-y-6 pt-2">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-bold tracking-tight text-[#090E1A]">
               Featured storefronts
