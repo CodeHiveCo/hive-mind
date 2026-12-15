@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { db, isDatabaseConfigured } from "@/db";
-import { orders, orderItems, products, vendorSubscriptions } from "@/db/schema";
+import { orders, orderItems, products, vendorSubscriptions, notifications } from "@/db/schema";
 import { eq, sql } from "drizzle-orm";
 
 export async function POST(request: Request) {
@@ -55,6 +55,14 @@ export async function POST(request: Request) {
             })
             .where(eq(products.id, item.productId));
         }
+
+        await tx.insert(notifications).values({
+          userId: order.buyerId,
+          type: "order_update",
+          title: `Payment confirmed for ${ref}`,
+          body: "Your Paystack payment was verified and the vendor has been notified to pack your order.",
+          href: `/orders/${ref}`,
+        });
       });
     }
 

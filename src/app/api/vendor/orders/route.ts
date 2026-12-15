@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db, isDatabaseConfigured } from "@/db";
-import { orderItems, orders, products, vendors } from "@/db/schema";
+import { orderItems, orders, products, vendors, notifications } from "@/db/schema";
 import { and, desc, eq } from "drizzle-orm";
 import { getSession } from "@/lib/auth/session";
 import { DEMO_ORDERS } from "@/lib/demo-data";
@@ -91,7 +91,7 @@ export async function PATCH(request: Request) {
           .where(eq(vendors.userId, session.userId));
 
         if (vendor) {
-          await db
+          const [updatedItem] = await db
             .update(orderItems)
             .set({ fulfillmentStatus: parsed.data.fulfillmentStatus })
             .where(
@@ -99,7 +99,25 @@ export async function PATCH(request: Request) {
                 eq(orderItems.id, parsed.data.orderItemId),
                 eq(orderItems.vendorId, vendor.id)
               )
-            );
+            )
+            .returning();
+
+          if (updatedItem) {
+            const [order] = await db
+              .select({ buyerId: orders.buyerId, ref: orders.paystackReference })
+              .from(orders)
+              .where(eq(orders.id, updatedItem.orderId));
+
+            if (order) {
+              await db.insert(notifications).values({
+                userId: order.buyerId,
+                type: "order_update",
+                title: `Order ${order.ref} is now ${parsed.data.fulfillmentStatus}`,
+                body: `${vendor.businessName} updated your item fulfillment status to "${parsed.data.fulfillmentStatus}".`,
+                href: `/orders/${order.ref}`,
+              });
+            }
+          }
           return NextResponse.json({ ok: true });
         }
       } catch {

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -15,6 +16,7 @@ export default function LoginPage() {
   const [role, setRole] = useState<"buyer" | "vendor">("buyer");
   const [businessName, setBusinessName] = useState("");
   const [logoUrl, setLogoUrl] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -189,15 +191,25 @@ export default function LoginPage() {
                     Change
                   </button>
                 </div>
-                <input
-                  type="password"
-                  required
-                  autoFocus
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
-                  className="w-full rounded-lg bg-[#EFEFEF] px-3.5 py-2.5 text-sm text-[#090E1A] placeholder:text-neutral-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#090E1A]"
-                />
+                <div className="relative">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    required
+                    autoFocus
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    className="w-full rounded-lg bg-[#EFEFEF] py-2.5 pl-3.5 pr-10 text-sm text-[#090E1A] placeholder:text-neutral-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#090E1A]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-[#090E1A]"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
             )}
 
@@ -211,14 +223,24 @@ export default function LoginPage() {
                   placeholder="Email address"
                   className="w-full rounded-lg bg-[#EFEFEF] px-3.5 py-2.5 text-sm text-[#090E1A] placeholder:text-neutral-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#090E1A]"
                 />
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Create password"
-                  className="w-full rounded-lg bg-[#EFEFEF] px-3.5 py-2.5 text-sm text-[#090E1A] placeholder:text-neutral-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#090E1A]"
-                />
+                <div className="relative">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Create password"
+                    className="w-full rounded-lg bg-[#EFEFEF] py-2.5 pl-3.5 pr-10 text-sm text-[#090E1A] placeholder:text-neutral-500 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#090E1A]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-[#090E1A]"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </>
             )}
 

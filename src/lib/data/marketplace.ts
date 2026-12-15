@@ -38,7 +38,11 @@ export async function getCategories(): Promise<DemoCategory[]> {
 export async function getMarketplaceProducts(filter: ProductFilter = {}): Promise<DemoProduct[]> {
   if (hasDatabaseUrl()) {
     try {
-      const conditions = [eq(products.status, "active")];
+      const conditions = [
+        eq(products.status, "active"),
+        eq(vendors.status, "approved"),
+        eq(stores.isPublished, true),
+      ];
       if (filter.q) conditions.push(ilike(products.title, `%${filter.q}%`));
       if (filter.minPriceNaira !== undefined) conditions.push(gte(products.priceKobo, filter.minPriceNaira * 100));
       if (filter.maxPriceNaira !== undefined) conditions.push(lte(products.priceKobo, filter.maxPriceNaira * 100));
@@ -93,6 +97,9 @@ export async function getMarketplaceProducts(filter: ProductFilter = {}): Promis
 
   return DEMO_PRODUCTS.filter((p) => {
     if (p.status !== "active") return false;
+    const vendor = DEMO_VENDORS.find((v) => v.id === p.vendorId);
+    const store = DEMO_STORES.find((s) => s.vendorId === p.vendorId);
+    if (!vendor || vendor.status !== "approved" || !store?.isPublished) return false;
     if (filter.q) {
       const q = filter.q.toLowerCase();
       if (!p.title.toLowerCase().includes(q) && !p.description.toLowerCase().includes(q) && !p.storeName.toLowerCase().includes(q)) {
@@ -126,7 +133,13 @@ export async function getStoreBySlug(slug: string): Promise<{
         .select()
         .from(stores)
         .innerJoin(vendors, eq(stores.vendorId, vendors.id))
-        .where(eq(stores.slug, slug));
+        .where(
+          and(
+            eq(stores.slug, slug),
+            eq(vendors.status, "approved"),
+            eq(stores.isPublished, true)
+          )
+        );
 
       if (row) {
         const [homePage] = await db
@@ -158,8 +171,9 @@ export async function getStoreBySlug(slug: string): Promise<{
   }
 
   const store = DEMO_STORES.find((s) => s.slug === slug);
-  if (!store) return null;
+  if (!store || !store.isPublished) return null;
   const vendor = DEMO_VENDORS.find((v) => v.id === store.vendorId);
+  if (!vendor || vendor.status !== "approved") return null;
   const storeProducts = DEMO_PRODUCTS.filter((p) => p.storeSlug === slug && p.status === "active");
   return {
     store,
@@ -172,12 +186,13 @@ export async function getPublishedStores(): Promise<DemoStore[]> {
   if (hasDatabaseUrl()) {
     try {
       const rows = await db
-        .select()
+        .select({ store: stores })
         .from(stores)
-        .where(eq(stores.isPublished, true));
+        .innerJoin(vendors, eq(stores.vendorId, vendors.id))
+        .where(and(eq(stores.isPublished, true), eq(vendors.status, "approved")));
 
       if (rows.length > 0) {
-        return rows.map((s) => ({
+        return rows.map(({ store: s }) => ({
           id: s.id,
           vendorId: s.vendorId,
           slug: s.slug,

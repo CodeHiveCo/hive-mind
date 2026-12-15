@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db, isDatabaseConfigured } from "@/db";
-import { supportTickets, ticketMessages, users, orders, vendors } from "@/db/schema";
+import { supportTickets, ticketMessages, users, orders, vendors, notifications } from "@/db/schema";
 import { desc, eq } from "drizzle-orm";
 import { getSession } from "@/lib/auth/session";
 import { DEMO_ORDERS, DEMO_TICKETS, DEMO_VENDORS } from "@/lib/demo-data";
@@ -150,6 +150,23 @@ export async function POST(request: Request) {
           isInternalNote: parsed.data.isInternalNote,
           body: parsed.data.body,
         });
+
+        if (!parsed.data.isInternalNote) {
+          const [ticket] = await db
+            .select({ reporterId: supportTickets.reporterId, subject: supportTickets.subject })
+            .from(supportTickets)
+            .where(eq(supportTickets.id, parsed.data.ticketId));
+
+          if (ticket) {
+            await db.insert(notifications).values({
+              userId: ticket.reporterId,
+              type: "support_reply",
+              title: `Support replied: ${ticket.subject}`,
+              body: parsed.data.body.slice(0, 140),
+              href: "/orders",
+            });
+          }
+        }
         return NextResponse.json({ ok: true });
       } catch {
         // Fallback

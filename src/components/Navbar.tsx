@@ -3,22 +3,73 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, ShoppingCart, MapPin, LogOut } from "lucide-react";
+import { Search, ShoppingCart, MapPin, LogOut, Bell } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import type { SessionPayload } from "@/lib/auth/session";
+
+interface NotificationItem {
+  id: string;
+  title: string;
+  body: string;
+  href: string;
+  isRead: boolean;
+}
 
 export function Navbar() {
   const { totalItems } = useCart();
   const [user, setUser] = useState<SessionPayload | null>(null);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notifOpen, setNotifOpen] = useState(false);
   const [query, setQuery] = useState("");
   const router = useRouter();
 
   useEffect(() => {
     fetch("/api/auth/me")
       .then((r) => r.json())
-      .then((d) => setUser(d.user ?? null))
+      .then((d) => {
+        const u = d.user ?? null;
+        setUser(u);
+        if (u) {
+          fetch("/api/notifications")
+            .then((nr) => (nr.ok ? nr.json() : null))
+            .then((nd) => {
+              if (nd && Array.isArray(nd.notifications)) {
+                setNotifications(nd.notifications);
+                setUnreadCount(nd.unreadCount ?? 0);
+              }
+            })
+            .catch(() => {});
+        }
+      })
       .catch(() => {});
   }, []);
+
+  const markAllRead = async () => {
+    setUnreadCount(0);
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    await fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ markAll: true }),
+    });
+  };
+
+  const handleNotificationClick = async (n: NotificationItem) => {
+    if (!n.isRead) {
+      setUnreadCount((c) => Math.max(0, c - 1));
+      setNotifications((prev) =>
+        prev.map((item) => (item.id === n.id ? { ...item, isRead: true } : item))
+      );
+      await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ notificationId: n.id }),
+      });
+    }
+    setNotifOpen(false);
+    router.push(n.href || "/orders");
+  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,6 +165,62 @@ export function Navbar() {
 
           {user ? (
             <div className="flex items-center gap-2">
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen((o) => !o)}
+                  aria-label="Notifications"
+                  className="relative rounded-full border border-white/15 p-2 text-neutral-200 hover:bg-white/10 hover:text-white"
+                >
+                  <Bell className="h-4 w-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#B17C27] px-1 text-[10px] font-bold text-white">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div className="absolute right-0 mt-2 w-80 overflow-hidden rounded-2xl border border-neutral-200 bg-white text-[#090E1A] shadow-xl z-50">
+                    <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
+                      <span className="text-xs font-bold">Notifications</span>
+                      {unreadCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={markAllRead}
+                          className="text-[11px] font-semibold text-[#B17C27] hover:underline"
+                        >
+                          Mark all read
+                        </button>
+                      )}
+                    </div>
+                    <div className="max-h-72 divide-y divide-neutral-100 overflow-y-auto">
+                      {notifications.length === 0 ? (
+                        <p className="p-4 text-center text-xs text-neutral-500">
+                          No notifications yet.
+                        </p>
+                      ) : (
+                        notifications.map((n) => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => handleNotificationClick(n)}
+                            className={`block w-full px-4 py-3 text-left transition hover:bg-[#FAF8F5] ${
+                              !n.isRead ? "bg-[#FDF8EE]" : ""
+                            }`}
+                          >
+                            <p className="text-xs font-semibold text-[#090E1A]">{n.title}</p>
+                            <p className="mt-0.5 text-[11px] text-neutral-500 line-clamp-2">
+                              {n.body}
+                            </p>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <span className="hidden md:inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-white">
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#B17C27] text-[10px] font-bold text-white">
                   {user.name[0]}

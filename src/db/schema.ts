@@ -327,6 +327,24 @@ export const analyticsEvents = pgTable(
   (table) => [index("analytics_store_idx").on(table.storeId)]
 );
 
+// 8. Customer Notifications
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: text("type").notNull(), // order_update | support_reply
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    href: text("href").default("/orders").notNull(),
+    isRead: boolean("is_read").default(false).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("notifications_user_idx").on(table.userId)]
+);
+
 // Relations
 export const vendorsRelations = relations(vendors, ({ one, many }) => ({
   user: one(users, { fields: [vendors.userId], references: [users.id] }),

@@ -128,7 +128,7 @@ export const DEMO_STORES: DemoStore[] = [
     slug: "zuri-lagos",
     name: "Zuri Lagos Atelier",
     tagline: "Contemporary African fashion crafted in Lagos.",
-    themeConfig: { primaryColor: "#0f766e", accentColor: "#d97706", layout: "editorial" },
+    themeConfig: { primaryColor: "#090E1A", accentColor: "#B17C27", layout: "editorial" },
     seoConfig: {
       metaTitle: "Zuri Lagos Atelier | HiveMind Marketplace",
       metaDescription: "Shop handcrafted Adire, Ankara, and modern Lagos tailoring.",
@@ -171,7 +171,7 @@ export const DEMO_STORES: DemoStore[] = [
     slug: "abuja-tech-hub",
     name: "Abuja Tech Hub",
     tagline: "Verified gadgets, audio gear, and power solutions.",
-    themeConfig: { primaryColor: "#1d4ed8", accentColor: "#10b981", layout: "grid" },
+    themeConfig: { primaryColor: "#090E1A", accentColor: "#B17C27", layout: "grid" },
     seoConfig: {
       metaTitle: "Abuja Tech Hub | HiveMind Marketplace",
       metaDescription: "Genuine laptops, power banks, and accessories with warranty.",
