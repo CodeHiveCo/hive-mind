@@ -44,6 +44,30 @@ export const ticketStatusEnum = pgEnum("ticket_status", [
 export const ticketPriorityEnum = pgEnum("ticket_priority", ["low", "medium", "high", "urgent"]);
 
 // 1. Identity & Access
+export interface UserPreferences {
+  shippingAddress?: {
+    street?: string;
+    city?: string;
+    state?: string;
+    landmark?: string;
+    postalCode?: string;
+  };
+  notifications?: {
+    orderUpdates?: boolean;
+    supportReplies?: boolean;
+    vendorDrops?: boolean;
+    promotions?: boolean;
+  };
+  marketplace?: {
+    defaultCity?: string;
+    saveCartAcrossSessions?: boolean;
+  };
+  privacy?: {
+    showActivityOnReels?: boolean;
+    personalizedFeed?: boolean;
+  };
+}
+
 export const users = pgTable(
   "users",
   {
@@ -53,6 +77,7 @@ export const users = pgTable(
     name: text("name").notNull(),
     phone: text("phone"),
     role: userRoleEnum("role").default("buyer").notNull(),
+    preferences: jsonb("preferences").$type<UserPreferences>().default({}).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [uniqueIndex("users_email_idx").on(table.email)]

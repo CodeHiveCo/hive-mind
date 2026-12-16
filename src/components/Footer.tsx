@@ -26,6 +26,9 @@ export function Footer() {
           <Link href="/vendor" className="hover:text-[#B17C27]">
             Sell on HiveMind
           </Link>
+          <Link href="/profile" className="hover:text-[#B17C27]">
+            Profile &amp; Settings
+          </Link>
           <Link href="/login" className="hover:text-[#B17C27]">
             Account
           </Link>

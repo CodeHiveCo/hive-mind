@@ -228,12 +228,16 @@ export function Navbar() {
                 )}
               </div>
 
-              <span className="hidden md:inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-white">
-                <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#B17C27] text-[10px] font-bold text-white">
+              <Link
+                href="/profile"
+                title="Profile & Settings"
+                className="hidden md:inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-white hover:border-[#B17C27]"
+              >
+                <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#B17C27] text-[10px] font-bold text-[#090E1A]">
                   {user.name[0]}
                 </span>
                 {user.name.split(" ")[0]}
-              </span>
+              </Link>
               <button
                 onClick={handleLogout}
                 title="Sign out"
@@ -292,13 +296,22 @@ export function Navbar() {
               Reels &amp; Stories
             </Link>
             {user && (
-              <Link
-                href="/orders"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-neutral-200 hover:bg-white/10"
-              >
-                My Orders
-              </Link>
+              <>
+                <Link
+                  href="/orders"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-xl px-3 py-2.5 text-neutral-200 hover:bg-white/10"
+                >
+                  My Orders
+                </Link>
+                <Link
+                  href="/profile"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="rounded-xl px-3 py-2.5 text-neutral-200 hover:bg-white/10"
+                >
+                  Profile &amp; Settings
+                </Link>
+              </>
             )}
             {(!user || user.role === "vendor") && (
               <Link
