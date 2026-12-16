@@ -11,6 +11,7 @@ import { PopularProductsSection } from "@/components/PopularProductsSection";
 import { ProductCard } from "@/components/ProductCard";
 import { HeroEntrance, RevealSection, StaggerGrid } from "@/components/MotionPrimitives";
 import { AfricanRootDivider } from "@/components/AfricanRootsPattern";
+import { AfricanLoader } from "@/components/AfricanLoader";
 import { formatNaira } from "@/lib/format";
 
 async function HomeContent() {
@@ -287,8 +288,13 @@ export default function HomePage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-7xl px-4 py-12 text-sm text-neutral-500">
-          Loading marketplace...
+        <div className="mx-auto max-w-7xl px-4">
+          <AfricanLoader
+            variant="light"
+            size="lg"
+            label="Loading marketplace..."
+            fullHeight
+          />
         </div>
       }
     >

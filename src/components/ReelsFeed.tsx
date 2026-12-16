@@ -32,6 +32,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
+import { AfricanLoader } from "@/components/AfricanLoader";
 import { formatNaira } from "@/lib/format";
 import type { StoryFeedItem } from "@/app/api/stories/route";
 
@@ -794,11 +795,12 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
       {/* Main Feed Area */}
       {loading ? (
         <div className="flex flex-1 items-center justify-center px-4">
-          <div className="flex h-[min(620px,calc(100%-1.5rem))] w-full max-w-[420px] animate-pulse flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/5">
-            <Loader2 className="h-7 w-7 animate-spin text-[#B17C27]" />
-            <p className="text-xs font-semibold text-neutral-300">
-              Loading live vendor reels...
-            </p>
+          <div className="flex h-[min(620px,calc(100%-1.5rem))] w-full max-w-[420px] items-center justify-center rounded-2xl border border-[#B17C27]/25 bg-[#090E1A]/80">
+            <AfricanLoader
+              variant="dark"
+              size="lg"
+              label="Loading live vendor reels..."
+            />
           </div>
         </div>
       ) : stories.length === 0 ? (

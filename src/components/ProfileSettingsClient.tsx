@@ -18,9 +18,9 @@ import {
   Check,
   LogOut,
   ArrowRight,
-  Loader2,
 } from "lucide-react";
 import { AfricanRootDivider } from "@/components/AfricanRootsPattern";
+import { AfricanLoader } from "@/components/AfricanLoader";
 import type { UserPreferences } from "@/db/schema";
 
 type SettingsSection =
@@ -250,11 +250,13 @@ export function ProfileSettingsClient() {
 
   if (loading) {
     return (
-      <div className="mx-auto flex min-h-[60vh] max-w-6xl items-center justify-center px-4">
-        <div className="flex items-center gap-2 text-xs font-semibold text-neutral-600">
-          <Loader2 className="h-4 w-4 animate-spin text-[#B17C27]" />
-          Loading profile settings...
-        </div>
+      <div className="mx-auto max-w-6xl px-4">
+        <AfricanLoader
+          variant="light"
+          size="lg"
+          label="Loading profile settings..."
+          fullHeight
+        />
       </div>
     );
   }

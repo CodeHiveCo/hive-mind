@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { ReelsFeed } from "@/components/ReelsFeed";
+import { AfricanLoader } from "@/components/AfricanLoader";
 
 export const metadata = {
   title: "Reels & Stories | HiveMind Marketplace",
@@ -24,8 +25,8 @@ export default function ReelsPage({
     <div className="h-full bg-[#090E1A]">
       <Suspense
         fallback={
-          <div className="flex h-full items-center justify-center bg-[#090E1A] text-xs font-semibold text-neutral-300">
-            Loading Reels...
+          <div className="flex h-full items-center justify-center bg-african-roots-dark">
+            <AfricanLoader variant="dark" size="lg" label="Loading Reels..." />
           </div>
         }
       >
