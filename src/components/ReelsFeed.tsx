@@ -30,6 +30,7 @@ import {
   UserPlus,
   UserCheck,
   AlertTriangle,
+  MoreVertical,
 } from "lucide-react";
 import { useCart } from "@/components/CartProvider";
 import { AfricanLoader } from "@/components/AfricanLoader";
@@ -102,6 +103,8 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
   >("misleading");
   const [reportDetails, setReportDetails] = useState("");
   const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [discoverMenuOpen, setDiscoverMenuOpen] = useState(false);
+  const [cardMenuStory, setCardMenuStory] = useState<StoryFeedItem | null>(null);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -669,17 +672,15 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
         </div>
       )}
 
-      {/* Top Discovery Bar: Feed Tabs + Search + Story Tray */}
-      <div className="shrink-0 border-b border-[#B17C27]/25 bg-african-roots-dark px-4 py-2.5 space-y-2">
-        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2">
-          {/* Feed Mode Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      {/* Compact Top Bar: Feed Tabs + 3-Dot Discover Popup */}
+      <div className="shrink-0 border-b border-[#B17C27]/25 bg-african-roots-dark px-4 py-2">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
             {(
               [
                 { id: "recommended", label: "For You" },
                 { id: "following", label: "Following" },
                 { id: "trending", label: "Trending" },
-                { id: "saved", label: "Saved" },
               ] as { id: FeedTab; label: string }[]
             ).map((t) => (
               <button
@@ -689,12 +690,35 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
                 className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                   feedTab === t.id
                     ? "bg-[#B17C27] text-[#090E1A]"
-                    : "bg-white/5 text-neutral-300 hover:bg-white/10 hover:text-white"
+                    : "text-neutral-300 hover:bg-white/10 hover:text-white"
                 }`}
               >
                 {t.label}
               </button>
             ))}
+
+            {feedTab === "saved" && (
+              <button
+                type="button"
+                onClick={() => applyFilter(() => setFeedTab("recommended"))}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#B17C27] px-2.5 py-1.5 text-xs font-semibold text-[#090E1A]"
+              >
+                Saved
+                <X className="h-3 w-3" />
+              </button>
+            )}
+
+            {selectedSlug && (
+              <button
+                type="button"
+                onClick={() => applyFilter(() => setSelectedSlug(null))}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#B17C27] bg-[#B17C27]/15 px-2.5 py-1.5 text-xs font-semibold text-[#B17C27]"
+              >
+                {trayVendors.find((v) => v.storeSlug === selectedSlug)?.storeName ??
+                  selectedSlug}
+                <X className="h-3 w-3" />
+              </button>
+            )}
 
             {activeHashtag && (
               <button
@@ -706,26 +730,7 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
                 <X className="h-3 w-3" />
               </button>
             )}
-          </div>
 
-          {/* Search Reels */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              applyFilter(() => setSearchQuery(searchInput.trim()));
-            }}
-            className="flex items-center gap-1.5"
-          >
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search reels or #tags..."
-                className="w-44 sm:w-56 rounded-lg border border-white/10 bg-white/5 py-1.5 pl-8 pr-3 text-xs text-white placeholder:text-neutral-400 focus:border-[#B17C27] focus:outline-none"
-              />
-            </div>
             {searchQuery && (
               <button
                 type="button"
@@ -733,62 +738,24 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
                   setSearchInput("");
                   applyFilter(() => setSearchQuery(""));
                 }}
-                className="rounded-lg border border-white/10 px-2 py-1.5 text-xs text-neutral-300 hover:bg-white/10"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-white"
               >
-                Clear
+                &ldquo;{searchQuery}&rdquo;
+                <X className="h-3 w-3" />
               </button>
             )}
-          </form>
-        </div>
+          </div>
 
-        {/* Vendor Story Tray */}
-        <div className="mx-auto flex max-w-4xl items-center gap-2 overflow-x-auto no-scrollbar">
           <button
             type="button"
-            onClick={() => applyFilter(() => setSelectedSlug(null))}
-            className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-              selectedSlug === null
-                ? "border-[#B17C27] bg-white/10 text-white"
-                : "border-white/10 bg-white/5 text-neutral-300 hover:border-[#B17C27]/60"
-            }`}
+            onClick={() => setDiscoverMenuOpen(true)}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-white hover:border-[#B17C27]"
+            aria-label="Reels menu"
+            title="Search, Vendors & Saved Reels"
           >
-            All Vendors
+            <MoreVertical className="h-4 w-4 text-[#B17C27]" />
+            <span className="hidden sm:inline">Menu</span>
           </button>
-
-          {trayVendors.map((v) => {
-            const isSelected = selectedSlug === v.storeSlug;
-            const isCurrentVendor = stories[activeIndex]?.vendorId === v.vendorId;
-            return (
-              <button
-                key={v.vendorId}
-                type="button"
-                onClick={() => applyFilter(() => setSelectedSlug(v.storeSlug))}
-                className={`flex shrink-0 items-center gap-2 rounded-lg border px-2.5 py-1 text-left transition ${
-                  isSelected
-                    ? "border-[#B17C27] bg-[#B17C27]/15"
-                    : "border-white/10 bg-white/5 hover:border-[#B17C27]/60"
-                }`}
-              >
-                <div
-                  className={`relative h-6 w-6 overflow-hidden rounded-md border ${
-                    isSelected || isCurrentVendor
-                      ? "border-[#B17C27]"
-                      : "border-white/25"
-                  }`}
-                >
-                  <Image
-                    src={v.thumbnailUrl}
-                    alt={v.storeName}
-                    fill
-                    className="object-cover"
-                  />
-                </div>
-                <span className="max-w-[120px] truncate text-xs font-medium text-white">
-                  {v.storeName}
-                </span>
-              </button>
-            );
-          })}
         </div>
       </div>
 
@@ -940,28 +907,8 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
                     )}
                   </div>
 
-                  {/* Top-Right Controls: Replay, Pause/Play, Mute */}
+                  {/* Top-Right Compact Controls: Mute + 3-Dot Reel Options */}
                   <div className="absolute right-3 top-6 z-20 flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={handleReplay}
-                      className="rounded-lg bg-[#090E1A]/75 p-2 text-white backdrop-blur hover:bg-[#090E1A]"
-                      aria-label="Replay"
-                    >
-                      <RotateCcw className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsPaused((p) => !p)}
-                      className="rounded-lg bg-[#090E1A]/75 p-2 text-white backdrop-blur hover:bg-[#090E1A]"
-                      aria-label={isPaused ? "Play" : "Pause"}
-                    >
-                      {isPaused ? (
-                        <Play className="h-4 w-4" />
-                      ) : (
-                        <Pause className="h-4 w-4" />
-                      )}
-                    </button>
                     <button
                       type="button"
                       onClick={() => setIsMuted((m) => !m)}
@@ -974,28 +921,36 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
                         <Volume2 className="h-4 w-4 text-[#B17C27]" />
                       )}
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setCardMenuStory(story)}
+                      className="rounded-lg bg-[#090E1A]/75 p-2 text-white backdrop-blur hover:bg-[#090E1A]"
+                      aria-label="More reel options"
+                    >
+                      <MoreVertical className="h-4 w-4" />
+                    </button>
                   </div>
 
-                  {/* Right-Side Action Rail */}
-                  <div className="absolute bottom-24 right-3 z-20 flex flex-col items-center gap-3">
+                  {/* Clean Right-Side Social Action Rail */}
+                  <div className="absolute bottom-24 right-3 z-20 flex flex-col items-center gap-4">
                     <button
                       type="button"
                       onClick={() => handleToggleLike(story)}
-                      className="flex flex-col items-center gap-0.5 text-white"
+                      className="flex flex-col items-center gap-1 text-white"
                       aria-label="Like reel"
                     >
                       <span
-                        className={`flex h-9 w-9 items-center justify-center rounded-lg backdrop-blur transition ${
+                        className={`flex h-10 w-10 items-center justify-center rounded-lg backdrop-blur transition ${
                           story.likedByMe
                             ? "bg-[#B17C27] text-[#090E1A]"
                             : "bg-[#090E1A]/75 text-white hover:bg-[#090E1A]"
                         }`}
                       >
                         <Heart
-                          className={`h-4 w-4 ${story.likedByMe ? "fill-current" : ""}`}
+                          className={`h-5 w-5 ${story.likedByMe ? "fill-current" : ""}`}
                         />
                       </span>
-                      <span className="text-[10px] font-semibold">
+                      <span className="text-[11px] font-semibold">
                         {story.likesCount}
                       </span>
                     </button>
@@ -1003,70 +958,29 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
                     <button
                       type="button"
                       onClick={() => openComments(story)}
-                      className="flex flex-col items-center gap-0.5 text-white"
+                      className="flex flex-col items-center gap-1 text-white"
                       aria-label="Comments"
                     >
-                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#090E1A]/75 backdrop-blur hover:bg-[#090E1A]">
-                        <MessageCircle className="h-4 w-4" />
+                      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#090E1A]/75 backdrop-blur hover:bg-[#090E1A]">
+                        <MessageCircle className="h-5 w-5" />
                       </span>
-                      <span className="text-[10px] font-semibold">
+                      <span className="text-[11px] font-semibold">
                         {story.commentsCount}
                       </span>
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => handleToggleSave(story)}
-                      className="flex flex-col items-center gap-0.5 text-white"
-                      aria-label="Save reel"
-                    >
-                      <span
-                        className={`flex h-9 w-9 items-center justify-center rounded-lg backdrop-blur transition ${
-                          story.savedByMe
-                            ? "bg-[#B17C27] text-[#090E1A]"
-                            : "bg-[#090E1A]/75 text-white hover:bg-[#090E1A]"
-                        }`}
-                      >
-                        <Bookmark
-                          className={`h-4 w-4 ${story.savedByMe ? "fill-current" : ""}`}
-                        />
-                      </span>
-                      <span className="text-[10px] font-semibold">
-                        {story.savesCount}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
                       onClick={() => handleShare(story)}
-                      className="flex flex-col items-center gap-0.5 text-white"
+                      className="flex flex-col items-center gap-1 text-white"
                       aria-label="Share reel"
                     >
-                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#090E1A]/75 backdrop-blur hover:bg-[#090E1A]">
-                        <Share2 className="h-4 w-4" />
+                      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#090E1A]/75 backdrop-blur hover:bg-[#090E1A]">
+                        <Share2 className="h-5 w-5" />
                       </span>
-                      <span className="text-[10px] font-semibold">
+                      <span className="text-[11px] font-semibold">
                         {story.sharesCount}
                       </span>
-                    </button>
-
-                    <div className="flex flex-col items-center gap-0.5 text-white">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#090E1A]/75 backdrop-blur">
-                        <Eye className="h-4 w-4" />
-                      </span>
-                      <span className="text-[10px] font-semibold">
-                        {story.viewsCount}
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setReportStory(story)}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#090E1A]/75 text-neutral-300 backdrop-blur hover:text-red-400"
-                      aria-label="Report reel"
-                      title="Report inappropriate content"
-                    >
-                      <Flag className="h-3.5 w-3.5" />
                     </button>
                   </div>
 
@@ -1310,6 +1224,234 @@ export function ReelsFeed({ initialStoreSlug }: { initialStoreSlug?: string }) {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Top 3-Dot Discover & Filter Popup */}
+      {discoverMenuOpen && (
+        <div
+          onClick={() => setDiscoverMenuOpen(false)}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 sm:items-center p-0 sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-t-2xl border border-white/15 bg-[#090E1A] p-5 text-white sm:rounded-2xl space-y-5"
+          >
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <h3 className="text-sm font-bold">Discover &amp; Filter Reels</h3>
+              <button
+                type="button"
+                onClick={() => setDiscoverMenuOpen(false)}
+                className="rounded-lg p-1.5 text-neutral-400 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setDiscoverMenuOpen(false);
+                applyFilter(() => setSearchQuery(searchInput.trim()));
+              }}
+              className="flex items-center gap-2"
+            >
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Search reels, stores, or #tags..."
+                  className="w-full rounded-lg border border-white/15 bg-white/5 py-2 pl-9 pr-3 text-xs text-white placeholder:text-neutral-400 focus:border-[#B17C27] focus:outline-none"
+                />
+              </div>
+              <button
+                type="submit"
+                className="rounded-lg bg-[#B17C27] px-3.5 py-2 text-xs font-semibold text-[#090E1A]"
+              >
+                Search
+              </button>
+            </form>
+
+            <div className="space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+                Collections
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDiscoverMenuOpen(false);
+                    applyFilter(() => setFeedTab("saved"));
+                  }}
+                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold ${
+                    feedTab === "saved"
+                      ? "border-[#B17C27] bg-[#B17C27]/15 text-[#B17C27]"
+                      : "border-white/10 bg-white/5 text-neutral-200 hover:border-[#B17C27]/50"
+                  }`}
+                >
+                  <Bookmark className="h-3.5 w-3.5 text-[#B17C27]" />
+                  Saved Reels
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDiscoverMenuOpen(false);
+                    setSearchInput("");
+                    applyFilter(() => {
+                      setFeedTab("recommended");
+                      setSelectedSlug(null);
+                      setActiveHashtag(null);
+                      setSearchQuery("");
+                    });
+                  }}
+                  className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-neutral-200 hover:border-[#B17C27]/50"
+                >
+                  <RotateCcw className="h-3.5 w-3.5 text-[#B17C27]" />
+                  Reset Filters
+                </button>
+              </div>
+            </div>
+
+            {trayVendors.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-400">
+                  Vendor Stories
+                </p>
+                <div className="grid max-h-48 grid-cols-2 gap-2 overflow-y-auto">
+                  {trayVendors.map((v) => {
+                    const isSelected = selectedSlug === v.storeSlug;
+                    return (
+                      <button
+                        key={v.vendorId}
+                        type="button"
+                        onClick={() => {
+                          setDiscoverMenuOpen(false);
+                          applyFilter(() => setSelectedSlug(v.storeSlug));
+                        }}
+                        className={`flex items-center gap-2 rounded-lg border p-2 text-left transition ${
+                          isSelected
+                            ? "border-[#B17C27] bg-[#B17C27]/15"
+                            : "border-white/10 bg-white/5 hover:border-[#B17C27]/60"
+                        }`}
+                      >
+                        <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-md border border-white/20">
+                          <Image
+                            src={v.thumbnailUrl}
+                            alt={v.storeName}
+                            fill
+                            className="object-cover"
+                          />
+                        </div>
+                        <span className="truncate text-xs font-medium text-white">
+                          {v.storeName}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Card 3-Dot Reel Options Popup */}
+      {cardMenuStory && (
+        <div
+          onClick={() => setCardMenuStory(null)}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 sm:items-center p-0 sm:p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xs rounded-t-2xl border border-white/15 bg-[#090E1A] p-4 text-white sm:rounded-2xl space-y-2"
+          >
+            <div className="flex items-center justify-between border-b border-white/10 pb-2.5 mb-2">
+              <div className="min-w-0">
+                <p className="truncate text-xs font-bold">{cardMenuStory.storeName}</p>
+                <p className="text-[11px] text-neutral-400 flex items-center gap-1">
+                  <Eye className="h-3 w-3" /> {cardMenuStory.viewsCount} views
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCardMenuStory(null)}
+                className="rounded-lg p-1 text-neutral-400 hover:bg-white/10"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setCardMenuStory(null);
+                handleReplay();
+              }}
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold hover:bg-white/10"
+            >
+              <RotateCcw className="h-4 w-4 text-[#B17C27]" />
+              Replay from start
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setCardMenuStory(null);
+                setIsPaused((p) => !p);
+              }}
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold hover:bg-white/10"
+            >
+              {isPaused ? (
+                <Play className="h-4 w-4 text-[#B17C27]" />
+              ) : (
+                <Pause className="h-4 w-4 text-[#B17C27]" />
+              )}
+              {isPaused ? "Resume playback" : "Pause playback"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                const target = cardMenuStory;
+                setCardMenuStory(null);
+                handleToggleSave(target);
+              }}
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold hover:bg-white/10"
+            >
+              <Bookmark
+                className={`h-4 w-4 text-[#B17C27] ${
+                  cardMenuStory.savedByMe ? "fill-current" : ""
+                }`}
+              />
+              {cardMenuStory.savedByMe
+                ? `Saved (${cardMenuStory.savesCount})`
+                : `Save Reel (${cardMenuStory.savesCount})`}
+            </button>
+
+            <Link
+              href={`/store/${cardMenuStory.storeSlug}`}
+              onClick={() => setCardMenuStory(null)}
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold hover:bg-white/10"
+            >
+              <Store className="h-4 w-4 text-[#B17C27]" />
+              Visit {cardMenuStory.storeName}
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => {
+                const target = cardMenuStory;
+                setCardMenuStory(null);
+                setReportStory(target);
+              }}
+              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-semibold text-red-400 hover:bg-red-500/10"
+            >
+              <Flag className="h-4 w-4" />
+              Report inappropriate content
+            </button>
           </div>
         </div>
       )}
